@@ -16,7 +16,7 @@ URL = ("https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Ng
        "&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0"
        "&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1")
 
-OUTPUT_TXT = "vietsovpetro_tbmt1.txt"
+OUTPUT_TXT = "vietsovpetro_tbmt2.txt"
 
 HEADERS = {
     # Header nhẹ để tránh bị chặn truy cập đơn giản

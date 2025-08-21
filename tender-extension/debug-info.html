@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tender Monitor Debug Info</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .info-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .error { background: #ffe6e6; border-color: #ff9999; }
+        .success { background: #e6ffe6; border-color: #99ff99; }
+        .warning { background: #fff3e0; border-color: #ffcc99; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+        button { padding: 8px 16px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Tender Monitor Debug Information</h1>
+    
+    <div class="info-section">
+        <h3>Extension Status</h3>
+        <div id="extension-status">Loading...</div>
+        <button onclick="refreshStatus()">Refresh Status</button>
+    </div>
+    
+    <div class="info-section">
+        <h3>Storage Data</h3>
+        <pre id="storage-data">Loading...</pre>
+        <button onclick="clearStorage()">Clear Storage</button>
+    </div>
+    
+    <div class="info-section">
+        <h3>Network Test</h3>
+        <div id="network-test">Ready to test</div>
+        <button onclick="testNetwork()">Test Server Connection</button>
+    </div>
+    
+    <div class="info-section">
+        <h3>Chrome APIs Test</h3>
+        <div id="api-test">Ready to test</div>
+        <button onclick="testAPIs()">Test Chrome APIs</button>
+    </div>
+    
+    <div class="info-section">
+        <h3>Console Logs</h3>
+        <pre id="console-logs">No logs captured yet</pre>
+        <button onclick="clearLogs()">Clear Logs</button>
+    </div>
+
+    <script>
+        let logs = [];
+        
+        // Capture console logs
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        console.log = function(...args) {
+            logs.push({type: 'log', time: new Date().toLocaleTimeString(), message: args.join(' ')});
+            originalLog.apply(console, args);
+            updateLogs();
+        };
+        
+        console.error = function(...args) {
+            logs.push({type: 'error', time: new Date().toLocaleTimeString(), message: args.join(' ')});
+            originalError.apply(console, args);
+            updateLogs();
+        };
+        
+        function updateLogs() {
+            const logsElement = document.getElementById('console-logs');
+            logsElement.textContent = logs.slice(-20).map(log => 
+                `[${log.time}] ${log.type.toUpperCase()}: ${log.message}`
+            ).join('\n');
+        }
+        
+        function clearLogs() {
+            logs = [];
+            updateLogs();
+        }
+        
+        async function refreshStatus() {
+            const statusElement = document.getElementById('extension-status');
+            try {
+                // Test if we can communicate with background script
+                const response = await chrome.runtime.sendMessage({action: 'getStatus'});
+                statusElement.innerHTML = `
+                    <div class="success">✅ Background script is running</div>
+                    <div>Status: ${JSON.stringify(response, null, 2)}</div>
+                `;
+            } catch (error) {
+                statusElement.innerHTML = `
+                    <div class="error">❌ Background script error: ${error.message}</div>
+                `;
+            }
+        }
+        
+        async function loadStorageData() {
+            const storageElement = document.getElementById('storage-data');
+            try {
+                const data = await chrome.storage.local.get(null);
+                storageElement.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                storageElement.textContent = `Error: ${error.message}`;
+            }
+        }
+        
+        async function clearStorage() {
+            try {
+                await chrome.storage.local.clear();
+                alert('Storage cleared');
+                loadStorageData();
+            } catch (error) {
+                alert(`Error clearing storage: ${error.message}`);
+            }
+        }
+        
+        async function testNetwork() {
+            const testElement = document.getElementById('network-test');
+            testElement.innerHTML = '<div class="warning">⏳ Testing connection...</div>';
+            
+            try {
+                const response = await fetch('http://172.16.16.76:8000/api/latest-results');
+                const data = await response.json();
+                testElement.innerHTML = `
+                    <div class="success">✅ Server connection successful</div>
+                    <div>Status: ${response.status}</div>
+                    <div>Results: ${data.total || 0} tenders</div>
+                `;
+            } catch (error) {
+                testElement.innerHTML = `
+                    <div class="error">❌ Server connection failed: ${error.message}</div>
+                `;
+            }
+        }
+        
+        function testAPIs() {
+            const testElement = document.getElementById('api-test');
+            let results = [];
+            
+            // Test Chrome APIs
+            const apis = [
+                'chrome.runtime',
+                'chrome.storage',
+                'chrome.notifications',
+                'chrome.action',
+                'chrome.alarms',
+                'chrome.tabs'
+            ];
+            
+            apis.forEach(api => {
+                try {
+                    const parts = api.split('.');
+                    let obj = window;
+                    for (const part of parts) {
+                        obj = obj[part];
+                    }
+                    results.push(`✅ ${api}: Available`);
+                } catch (error) {
+                    results.push(`❌ ${api}: Not available - ${error.message}`);
+                }
+            });
+            
+            testElement.innerHTML = `<pre>${results.join('\n')}</pre>`;
+        }
+        
+        // Initialize
+        refreshStatus();
+        loadStorageData();
+        
+        // Auto-refresh every 10 seconds
+        setInterval(() => {
+            refreshStatus();
+            loadStorageData();
+        }, 10000);
+    </script>
+</body>
+</html>

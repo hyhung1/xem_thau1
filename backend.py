@@ -21,19 +21,30 @@ import json
 
 app = FastAPI(title="Tender Search API", version="1.0.0")
 
-# Enable CORS for frontend
+# Enable CORS for frontend and browser extension
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # Allow all origins for development
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["*"]
 )
 
 @app.on_event("startup")
 async def startup_event():
     """Start monitoring automatically when server starts"""
     print("🚀 Server starting up...")
+    
+    # Load previous comparison data if exists
+    global previous_results
+    comparison_data = load_json_data(COMPARISON_DATA_FILE)
+    if comparison_data.get("previous_results"):
+        previous_results = comparison_data["previous_results"]
+        print(f"📥 Loaded {len(previous_results)} previous results for comparison")
+    else:
+        print("📝 No previous comparison data found, starting fresh")
+    
     print("🔄 Starting automatic monitoring system...")
     start_monitoring()
     print("✅ Monitoring system started automatically")
@@ -74,6 +85,10 @@ change_alerts = []
 last_check_time = None
 monitoring_keywords = ["Liên doanh Việt-Nga Vietsovpetro"]
 MONITORING_INTERVAL = 30  # Check every 5 minutes (300 seconds)
+
+# Persistent storage files
+COMPARISON_DATA_FILE = "comparison_data.json"
+LATEST_RESULTS_FILE = "latest_results.json"
 
 def clean_text(s: str) -> str:
     """Clean and normalize text"""
@@ -166,6 +181,122 @@ def save_titles_to_file(titles: List[str], filename: str = OUTPUT_TXT) -> bool:
     except Exception as e:
         print(f"Error saving titles to file: {e}")
         return False
+
+def save_json_data(data: dict, filename: str) -> bool:
+    """Save data to JSON file with error handling"""
+    try:
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        return True
+    except Exception as e:
+        print(f"Error saving JSON data to {filename}: {e}")
+        return False
+
+def load_json_data(filename: str) -> dict:
+    """Load data from JSON file with error handling"""
+    try:
+        if not os.path.exists(filename):
+            return {}
+        
+        with open(filename, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            
+        # Validate data structure
+        if validate_json_data(data, filename):
+            return data
+        else:
+            print(f"Invalid data structure in {filename}, returning empty dict")
+            return {}
+            
+    except Exception as e:
+        print(f"Error loading JSON data from {filename}: {e}")
+        return {}
+
+def validate_json_data(data: dict, filename: str) -> bool:
+    """Validate JSON data structure based on file type"""
+    try:
+        if filename == LATEST_RESULTS_FILE:
+            # Validate latest results structure
+            required_fields = ['results', 'total', 'last_updated']
+            if not all(field in data for field in required_fields):
+                print(f"Missing required fields in {filename}: {required_fields}")
+                return False
+                
+            if not isinstance(data['results'], list):
+                print(f"'results' should be a list in {filename}")
+                return False
+                
+            # Validate each result item
+            for i, result in enumerate(data['results'][:5]):  # Check first 5 items
+                if not validate_tender_item(result):
+                    print(f"Invalid tender item at index {i} in {filename}")
+                    return False
+                    
+        elif filename == COMPARISON_DATA_FILE:
+            # Validate comparison data structure
+            if 'previous_results' in data and not isinstance(data['previous_results'], list):
+                print(f"'previous_results' should be a list in {filename}")
+                return False
+                
+        return True
+        
+    except Exception as e:
+        print(f"Error validating {filename}: {e}")
+        return False
+
+def validate_tender_item(item: dict) -> bool:
+    """Validate individual tender item structure"""
+    try:
+        # Check if item is a dictionary
+        if not isinstance(item, dict):
+            return False
+            
+        # Check for essential fields
+        essential_fields = ['ma_tbmt', 'noi_dung']
+        if not all(field in item for field in essential_fields):
+            return False
+            
+        # Check field types
+        for field in essential_fields:
+            if not isinstance(item[field], str):
+                return False
+                
+        return True
+        
+    except Exception:
+        return False
+
+def clean_and_validate_results(results: List[Dict]) -> List[Dict]:
+    """Clean and validate a list of tender results"""
+    cleaned_results = []
+    
+    for result in results:
+        if validate_tender_item(result):
+            # Clean the result
+            cleaned_result = {}
+            
+            # Clean and normalize text fields
+            for field in ['ma_tbmt', 'noi_dung', 'ben_moi_thau', 'chu_dau_tu']:
+                if field in result:
+                    cleaned_result[field] = re.sub(r'\s+', ' ', str(result[field])).strip()
+            
+            # Copy other fields as-is
+            for field in ['thoi_diem_dong_thau', 'thoi_gian_sua_tbmt', 'source_keyword']:
+                if field in result:
+                    cleaned_result[field] = result[field]
+            
+            # Ensure required fields exist
+            cleaned_result.setdefault('ben_moi_thau', 'N/A')
+            cleaned_result.setdefault('chu_dau_tu', 'N/A')
+            cleaned_result.setdefault('thoi_diem_dong_thau', 'N/A')
+            cleaned_result.setdefault('thoi_gian_sua_tbmt', 'N/A')
+            cleaned_result.setdefault('source_keyword', 'Unknown')
+            
+            cleaned_results.append(cleaned_result)
+        else:
+            print(f"Skipping invalid tender item: {result}")
+    
+    return cleaned_results
 
 def extract_tender_info(soup: BeautifulSoup) -> List[Dict]:
     """Extract tender information from the page"""
@@ -346,34 +477,97 @@ def load_results_from_file(filename: str = OUTPUT_TXT) -> List[Dict]:
 def create_result_hash(tender: Dict) -> str:
     """Create a hash for a tender result to detect changes"""
     # Use key fields to create a unique identifier
-    key_fields = f"{tender.get('ma_tbmt', '')}{tender.get('noi_dung', '')}{tender.get('ben_moi_thau', '')}"
+    # Clean and normalize text to avoid false positives from whitespace differences
+    ma_tbmt = re.sub(r'\s+', ' ', tender.get('ma_tbmt', '')).strip()
+    noi_dung = re.sub(r'\s+', ' ', tender.get('noi_dung', '')).strip()
+    ben_moi_thau = re.sub(r'\s+', ' ', tender.get('ben_moi_thau', '')).strip()
+    
+    key_fields = f"{ma_tbmt}|{noi_dung}|{ben_moi_thau}"
     return hashlib.md5(key_fields.encode('utf-8')).hexdigest()
 
+def create_content_hash(tender: Dict) -> str:
+    """Create a more detailed hash including all content for change detection"""
+    # Include more fields for detailed comparison
+    fields = {
+        'ma_tbmt': re.sub(r'\s+', ' ', tender.get('ma_tbmt', '')).strip(),
+        'noi_dung': re.sub(r'\s+', ' ', tender.get('noi_dung', '')).strip(),
+        'ben_moi_thau': re.sub(r'\s+', ' ', tender.get('ben_moi_thau', '')).strip(),
+        'chu_dau_tu': re.sub(r'\s+', ' ', tender.get('chu_dau_tu', '')).strip(),
+        'thoi_diem_dong_thau': tender.get('thoi_diem_dong_thau', '').strip()
+    }
+    
+    # Sort keys for consistent hashing
+    content = '|'.join([f"{k}:{v}" for k, v in sorted(fields.items())])
+    return hashlib.md5(content.encode('utf-8')).hexdigest()
+
 def compare_results(new_results: List[Dict], old_results: List[Dict]) -> Dict:
-    """Compare two sets of results and return changes"""
-    new_hashes = {create_result_hash(r): r for r in new_results}
-    old_hashes = {create_result_hash(r): r for r in old_results}
+    """Compare two sets of results and return detailed changes"""
+    # Create both identity hashes (for tracking items) and content hashes (for detecting modifications)
+    new_identity_hashes = {create_result_hash(r): r for r in new_results}
+    old_identity_hashes = {create_result_hash(r): r for r in old_results}
+    
+    new_content_hashes = {create_result_hash(r): create_content_hash(r) for r in new_results}
+    old_content_hashes = {create_result_hash(r): create_content_hash(r) for r in old_results}
     
     added = []
     removed = []
+    modified = []
+    unchanged = []
     
-    # Find new results
-    for hash_id, result in new_hashes.items():
-        if hash_id not in old_hashes:
+    # Find new results (items that exist in new but not in old)
+    for hash_id, result in new_identity_hashes.items():
+        if hash_id not in old_identity_hashes:
             added.append(result)
+        elif hash_id in old_identity_hashes:
+            # Item exists in both, check if content changed
+            if new_content_hashes[hash_id] != old_content_hashes[hash_id]:
+                modified.append({
+                    'new': result,
+                    'old': old_identity_hashes[hash_id],
+                    'changes': _detect_field_changes(result, old_identity_hashes[hash_id])
+                })
+            else:
+                unchanged.append(result)
     
-    # Find removed results
-    for hash_id, result in old_hashes.items():
-        if hash_id not in new_hashes:
+    # Find removed results (items that exist in old but not in new)
+    for hash_id, result in old_identity_hashes.items():
+        if hash_id not in new_identity_hashes:
             removed.append(result)
     
     changes = {
         "added": added,
         "removed": removed,
+        "modified": modified,
+        "unchanged": unchanged,
         "total_new": len(new_results),
         "total_old": len(old_results),
-        "has_changes": len(added) > 0 or len(removed) > 0
+        "has_changes": len(added) > 0 or len(removed) > 0 or len(modified) > 0,
+        "summary": {
+            "added_count": len(added),
+            "removed_count": len(removed),
+            "modified_count": len(modified),
+            "unchanged_count": len(unchanged)
+        }
     }
+    
+    return changes
+
+def _detect_field_changes(new_item: Dict, old_item: Dict) -> Dict:
+    """Detect which specific fields changed between two items"""
+    changes = {}
+    
+    # Compare key fields
+    key_fields = ['ma_tbmt', 'noi_dung', 'ben_moi_thau', 'chu_dau_tu', 'thoi_diem_dong_thau']
+    
+    for field in key_fields:
+        old_value = re.sub(r'\s+', ' ', old_item.get(field, '')).strip()
+        new_value = re.sub(r'\s+', ' ', new_item.get(field, '')).strip()
+        
+        if old_value != new_value:
+            changes[field] = {
+                'old': old_value,
+                'new': new_value
+            }
     
     return changes
 
@@ -385,7 +579,7 @@ async def monitor_results():
         try:
             print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check and ab.py-style extraction...")
             
-            # Automatically extract and save tender titles using ab.py method
+            # Step 1: Extract fresh data from URL and save to file
             titles = fetch_titles_ab_style(VIETSOVPETRO_URL)
             if titles:
                 success = save_titles_to_file(titles)
@@ -399,13 +593,26 @@ async def monitor_results():
             else:
                 print("⚠️ No titles extracted this round")
             
-            # Get fresh results from web search (for API compatibility)
+            # Step 2: Get structured results from fresh URL data (not from file)
             current_results = []
             for keyword in monitoring_keywords:
                 keyword_results = search_tenders(keyword)
-                current_results.extend(keyword_results[:5])  # Take top 5 per keyword
+                current_results.extend(keyword_results[:10])  # Take top 10 per keyword
             
-            # Compare with previous results
+            # Clean and validate results
+            current_results = clean_and_validate_results(current_results)
+            
+            # Step 3: Save latest results to JSON for API consistency
+            latest_data = {
+                "results": current_results,
+                "total": len(current_results),
+                "last_updated": datetime.now().isoformat(),
+                "source": "live_url_monitoring",
+                "keywords": monitoring_keywords
+            }
+            save_json_data(latest_data, LATEST_RESULTS_FILE)
+            
+            # Step 4: Compare with previous results
             if previous_results:
                 changes = compare_results(current_results, previous_results)
                 
@@ -435,9 +642,16 @@ async def monitor_results():
             else:
                 print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Monitoring initialized. No previous results to compare.")
             
-            # Update previous results
+            # Step 5: Save comparison data persistently
             previous_results = current_results.copy()
             last_check_time = datetime.now().isoformat()
+            
+            comparison_data = {
+                "previous_results": previous_results,
+                "last_check_time": last_check_time,
+                "change_alerts": change_alerts[-10:]  # Save last 10 alerts
+            }
+            save_json_data(comparison_data, COMPARISON_DATA_FILE)
             
         except Exception as e:
             print(f"❌ Monitoring error: {e}")
@@ -481,11 +695,11 @@ def stop_monitoring():
 async def root():
     """Root endpoint"""
     return {
-        "message": "Tender Search API",
-        "version": "1.0.0",
+        "message": "Tender Search API - Enhanced with Data Sync",
+        "version": "1.1.0",
         "endpoints": {
             "/search": "Search for tenders by keyword",
-            "/api/latest-results": "Get latest search results",
+            "/api/latest-results": "Get latest search results (with smart caching)",
             "/api/file-results": "Get results from txt file",
             "/api/config": "Get configuration",
             "/api/user-ip": "Get user IP",
@@ -493,7 +707,15 @@ async def root():
             "/api/monitoring/stop": "Stop monitoring", 
             "/api/monitoring/status": "Get monitoring status",
             "/api/monitoring/alerts": "Get change alerts",
-            "/api/extract-titles": "Manually extract tender titles (ab.py style)"
+            "/api/extract-titles": "Manually extract tender titles (ab.py style)",
+            "/api/data-sync-status": "Check synchronization status between data sources",
+            "/api/force-sync": "Force synchronization of all data sources"
+        },
+        "improvements": {
+            "persistent_comparison": "Comparison data survives server restarts",
+            "smart_caching": "API serves fresh data with fallback to cached",
+            "data_sync_monitoring": "Track consistency between file, cache, and live data",
+            "force_refresh": "Option to bypass cache and get live data"
         }
     }
 
@@ -513,7 +735,7 @@ async def search(keyword: str = Query(..., description="Search keyword")):
     }
 
 @app.get("/api/latest-results")
-async def get_latest_results(keywords: Optional[str] = Query(None, description="Comma-separated keywords")):
+async def get_latest_results(keywords: Optional[str] = Query(None, description="Comma-separated keywords"), force_fresh: bool = Query(False, description="Force fresh data from URL")):
     """Get latest search results for multiple keywords"""
     # Default keywords if none provided
     if not keywords:
@@ -522,41 +744,79 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         search_keywords = [k.strip() for k in keywords.split(",")]
     
     all_results = []
+    data_source = "unknown"
     
-    # First, try to load results from txt file (from ab.py) - this is fast
-    file_results = load_results_from_file()
-    if file_results:
-        # If we have file results for Vietsovpetro keywords, use them and skip slow web scraping
+    # Priority 1: Use fresh monitoring data if available and recent (within last 5 minutes)
+    if not force_fresh:
+        latest_data = load_json_data(LATEST_RESULTS_FILE)
+        if latest_data.get("results") and latest_data.get("last_updated"):
+            try:
+                last_updated = datetime.fromisoformat(latest_data["last_updated"])
+                time_diff = (datetime.now() - last_updated).total_seconds()
+                
+                if time_diff < 300:  # Less than 5 minutes old
+                    all_results = latest_data["results"]
+                    data_source = f"cached_monitoring (fresh {int(time_diff)}s ago)"
+                    print(f"📊 Using fresh cached monitoring data ({int(time_diff)}s old)")
+                else:
+                    print(f"⚠️ Cached data too old ({int(time_diff)}s), fetching fresh data")
+            except Exception as e:
+                print(f"Error parsing cached data timestamp: {e}")
+    
+    # Priority 2: Fetch fresh data from URL if no recent cached data or forced
+    if not all_results or force_fresh:
+        print("🔄 Fetching fresh data from URL...")
+        
         vietsovpetro_keywords = ["vietsovpetro", "liên doanh việt-nga", "liên doanh việt-nga vietsovpetro"]
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
-            # Use file results for fast response
-            all_results.extend(file_results)
+            # For Vietsovpetro, get fresh data from URL
+            keyword_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
+            all_results.extend(keyword_results)
+            data_source = "fresh_url_scraping"
             
-            # Only search online for non-Vietsovpetro keywords
+            # Add other keywords if requested
             for keyword in search_keywords:
                 if keyword.lower() not in vietsovpetro_keywords:
                     keyword_results = search_tenders(keyword)
-                    all_results.extend(keyword_results[:2])
+                    all_results.extend(keyword_results[:3])
         else:
-            # No Vietsovpetro keywords, do normal search
+            # Non-Vietsovpetro keywords
             for keyword in search_keywords:
                 keyword_results = search_tenders(keyword)
-                all_results.extend(keyword_results[:2])
-    else:
-        # No file results, do normal web search for all keywords
-        for keyword in search_keywords:
-            keyword_results = search_tenders(keyword) 
-            all_results.extend(keyword_results[:2])
+                all_results.extend(keyword_results[:3])
+            data_source = "fresh_url_scraping"
+        
+        # Clean and validate fresh results
+        all_results = clean_and_validate_results(all_results)
+        
+        # Save fresh data for future requests
+        fresh_data = {
+            "results": all_results,
+            "total": len(all_results),
+            "last_updated": datetime.now().isoformat(),
+            "source": "api_fresh_fetch",
+            "keywords": search_keywords
+        }
+        save_json_data(fresh_data, LATEST_RESULTS_FILE)
+    
+    # Priority 3: Fallback to file results if URL scraping fails
+    if not all_results:
+        print("⚠️ Fresh data failed, falling back to file results")
+        file_results = load_results_from_file()
+        if file_results:
+            all_results = file_results
+            data_source = "file_fallback"
     
     return {
         "results": all_results,
         "total": len(all_results),
         "search_time": datetime.now().isoformat(),
         "keywords": search_keywords,
-        "file_results_count": len(file_results),
-        "source": "file (fast)" if file_results and len(all_results) == len(file_results) else "mixed sources"
+        "data_source": data_source,
+        "is_fresh": "fresh" in data_source or force_fresh,
+        "force_fresh": force_fresh
     }
 
 @app.get("/api/file-results")
@@ -663,7 +923,7 @@ async def clear_alerts():
 
 @app.post("/api/extract-titles")
 async def extract_titles_manual():
-    """Manually trigger ab.py-style title extraction"""
+    """Manually trigger ab.py-style title extraction and update cached data"""
     try:
         titles = fetch_titles_ab_style(VIETSOVPETRO_URL)
         if not titles:
@@ -674,30 +934,213 @@ async def extract_titles_manual():
                 "titles": []
             }
         
-        success = save_titles_to_file(titles)
+        # Save to txt file
+        file_success = save_titles_to_file(titles)
+        
+        # Also get structured data and update cache
+        structured_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
+        
+        # Update latest results cache
+        fresh_data = {
+            "results": structured_results,
+            "total": len(structured_results),
+            "last_updated": datetime.now().isoformat(),
+            "source": "manual_extraction",
+            "keywords": ["Liên doanh Việt-Nga Vietsovpetro"]
+        }
+        cache_success = save_json_data(fresh_data, LATEST_RESULTS_FILE)
         
         return {
-            "success": success,
-            "message": f"Successfully extracted and saved {len(titles)} titles to {OUTPUT_TXT}" if success else "Extracted titles but failed to save to file",
-            "total": len(titles),
+            "success": file_success and cache_success,
+            "message": f"Successfully extracted {len(titles)} titles and {len(structured_results)} structured results" if file_success and cache_success else "Partial success - check logs",
+            "total_titles": len(titles),
+            "total_structured": len(structured_results),
             "titles": titles[:10],  # Show first 10 titles
+            "structured_sample": structured_results[:3],  # Show first 3 structured results
             "filename": OUTPUT_TXT,
-            "extract_time": datetime.now().isoformat()
+            "extract_time": datetime.now().isoformat(),
+            "file_saved": file_success,
+            "cache_updated": cache_success
         }
     
     except Exception as e:
         return {
             "success": False, 
             "message": f"Error during extraction: {str(e)}",
-            "total": 0,
+            "total_titles": 0,
+            "total_structured": 0,
             "titles": []
+        }
+
+@app.get("/api/data-sync-status")
+async def get_data_sync_status():
+    """Get status of data synchronization between different sources"""
+    try:
+        # Check file data
+        file_results = load_results_from_file()
+        file_count = len(file_results)
+        file_exists = os.path.exists(OUTPUT_TXT)
+        file_mtime = os.path.getmtime(OUTPUT_TXT) if file_exists else 0
+        
+        # Check cached JSON data
+        cached_data = load_json_data(LATEST_RESULTS_FILE)
+        cached_count = len(cached_data.get("results", []))
+        cached_updated = cached_data.get("last_updated", "Never")
+        
+        # Check comparison data
+        comparison_data = load_json_data(COMPARISON_DATA_FILE)
+        comparison_count = len(comparison_data.get("previous_results", []))
+        comparison_updated = comparison_data.get("last_check_time", "Never")
+        
+        # Get fresh URL data for comparison
+        fresh_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
+        fresh_count = len(fresh_results)
+        
+        # Calculate sync status
+        sources_match = (file_count == cached_count == fresh_count)
+        time_diff_cached = 0
+        time_diff_comparison = 0
+        
+        try:
+            if cached_updated != "Never":
+                cached_time = datetime.fromisoformat(cached_updated)
+                time_diff_cached = (datetime.now() - cached_time).total_seconds()
+            
+            if comparison_updated != "Never":
+                comparison_time = datetime.fromisoformat(comparison_updated)
+                time_diff_comparison = (datetime.now() - comparison_time).total_seconds()
+        except Exception:
+            pass
+        
+        return {
+            "sync_status": "synchronized" if sources_match else "out_of_sync",
+            "sources": {
+                "file_results": {
+                    "count": file_count,
+                    "exists": file_exists,
+                    "last_modified": datetime.fromtimestamp(file_mtime).isoformat() if file_mtime else "Never",
+                    "filename": OUTPUT_TXT
+                },
+                "cached_results": {
+                    "count": cached_count,
+                    "last_updated": cached_updated,
+                    "age_seconds": int(time_diff_cached),
+                    "filename": LATEST_RESULTS_FILE
+                },
+                "comparison_data": {
+                    "count": comparison_count,
+                    "last_updated": comparison_updated,
+                    "age_seconds": int(time_diff_comparison),
+                    "filename": COMPARISON_DATA_FILE
+                },
+                "live_url": {
+                    "count": fresh_count,
+                    "last_checked": datetime.now().isoformat()
+                }
+            },
+            "recommendations": {
+                "needs_sync": not sources_match,
+                "cache_stale": time_diff_cached > 300,  # 5 minutes
+                "comparison_stale": time_diff_comparison > 300
+            }
+        }
+    
+    except Exception as e:
+        return {
+            "sync_status": "error",
+            "error": str(e),
+            "sources": {},
+            "recommendations": {}
+        }
+
+@app.post("/api/force-sync")
+async def force_data_sync():
+    """Force synchronization of all data sources"""
+    try:
+        results = {
+            "steps": [],
+            "success": True,
+            "errors": []
+        }
+        
+        # Step 1: Extract fresh data from URL
+        try:
+            titles = fetch_titles_ab_style(VIETSOVPETRO_URL)
+            structured_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
+            results["steps"].append(f"✅ Extracted {len(titles)} titles and {len(structured_results)} structured results from URL")
+        except Exception as e:
+            results["errors"].append(f"Failed to extract from URL: {e}")
+            results["success"] = False
+            return results
+        
+        # Step 2: Save to txt file
+        try:
+            if save_titles_to_file(titles):
+                results["steps"].append(f"✅ Saved {len(titles)} titles to {OUTPUT_TXT}")
+            else:
+                results["errors"].append("Failed to save titles to file")
+                results["success"] = False
+        except Exception as e:
+            results["errors"].append(f"Error saving to file: {e}")
+            results["success"] = False
+        
+        # Step 3: Update cached results
+        try:
+            fresh_data = {
+                "results": structured_results,
+                "total": len(structured_results),
+                "last_updated": datetime.now().isoformat(),
+                "source": "force_sync",
+                "keywords": ["Liên doanh Việt-Nga Vietsovpetro"]
+            }
+            if save_json_data(fresh_data, LATEST_RESULTS_FILE):
+                results["steps"].append(f"✅ Updated cached results with {len(structured_results)} items")
+            else:
+                results["errors"].append("Failed to update cached results")
+                results["success"] = False
+        except Exception as e:
+            results["errors"].append(f"Error updating cache: {e}")
+            results["success"] = False
+        
+        # Step 4: Update comparison data
+        try:
+            global previous_results
+            previous_results = structured_results.copy()
+            
+            comparison_data = {
+                "previous_results": previous_results,
+                "last_check_time": datetime.now().isoformat(),
+                "change_alerts": change_alerts[-10:] if change_alerts else []
+            }
+            if save_json_data(comparison_data, COMPARISON_DATA_FILE):
+                results["steps"].append(f"✅ Updated comparison data with {len(previous_results)} items")
+            else:
+                results["errors"].append("Failed to update comparison data")
+                results["success"] = False
+        except Exception as e:
+            results["errors"].append(f"Error updating comparison data: {e}")
+            results["success"] = False
+        
+        results["sync_time"] = datetime.now().isoformat()
+        results["total_results"] = len(structured_results)
+        
+        return results
+    
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "steps": [],
+            "errors": [str(e)]
         }
 
 def main():
     """Main function to run the server"""
     print("🚀 Starting Tender Search API Server")
     print("📍 Server running at: http://localhost:8000")
-    print("📍 API docs at: http://localhost:8000/docs")
+    print("📍 Network access at: http://172.16.16.76:8000")
+    print("📍 API docs at: http://172.16.16.76:8000/docs")
+    print("📍 Extension users should use: http://172.16.16.76:8000")
     print("=" * 50)
     
     uvicorn.run(
