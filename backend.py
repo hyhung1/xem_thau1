@@ -1542,16 +1542,16 @@ async def force_data_sync():
 def main():
     """Main function to run the server"""
     print("🚀 Starting Tender Search API Server")
-    print("📍 Server running at: http://localhost:8000")
-    print("📍 Network access at: http://172.16.16.76:8000")
-    print("📍 API docs at: http://172.16.16.76:8000/docs")
-    print("📍 Extension users should use: http://172.16.16.76:8000")
+    print("📍 Server running at: http://localhost:8200")
+    print("📍 Network access at: http://172.16.16.76:8200")
+    print("📍 API docs at: http://172.16.16.76:8200/docs")
+    print("📍 Extension users should use: http://172.16.16.76:8200")
     print("=" * 50)
     
     uvicorn.run(
         "backend:app",
         host="0.0.0.0",
-        port=8000,
+        port=8200,
         reload=True,
         log_level="info"
     )

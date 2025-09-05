@@ -2,7 +2,7 @@
 // This version has maximum stability and comprehensive error handling
 
 // Configuration
-const SERVER_URL = 'http://172.16.16.76:8000';
+const SERVER_URL = 'http://172.16.16.76:8200';
 const CHECK_INTERVAL_MINUTES = 2; // Increased to 2 minutes to reduce load
 const ALARM_NAME = 'tender-check';
 

@@ -2,7 +2,7 @@
 // This runs continuously to monitor for new tenders
 
 // Configuration - Update these to match your server
-const SERVER_URL = 'http://172.16.16.76:8000';  // Server network IP address
+const SERVER_URL = 'http://172.16.16.76:8200';  // Server network IP address
 const CHECK_INTERVAL_MINUTES = 1;  // Check every 1 minute (minimum for Chrome extensions)
 const ALARM_NAME = 'tender-check';
 

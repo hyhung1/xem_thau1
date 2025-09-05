@@ -1,6 +1,24 @@
 {
   "previous_results": [
     {
+      "ma_tbmt": "IB2500331853-02",
+      "noi_dung": "Fire & Gas Devices",
+      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+      "chu_dau_tu": "Vietsovpetro",
+      "thoi_diem_dong_thau": "15:00 21/08/2025",
+      "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+      "source_keyword": "JSON (security_systems)"
+    },
+    {
+      "ma_tbmt": "IB2500331853-01",
+      "noi_dung": "Fire & Gas Devices",
+      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+      "chu_dau_tu": "Vietsovpetro",
+      "thoi_diem_dong_thau": "15:00 21/08/2025",
+      "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+      "source_keyword": "JSON (security_systems)"
+    },
+    {
       "ma_tbmt": "IB2500378796-00",
       "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
       "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
@@ -44,26 +62,148 @@
       "thoi_diem_dong_thau": "09:00 18/09/2025",
       "thoi_gian_sua_tbmt": "08:55 03/09/2025",
       "source_keyword": "JSON (electronics_telecom)"
-    },
-    {
-      "ma_tbmt": "IB2500331853-02",
-      "noi_dung": "Fire & Gas Devices",
-      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
-      "chu_dau_tu": "Vietsovpetro",
-      "thoi_diem_dong_thau": "15:00 21/08/2025",
-      "thoi_gian_sua_tbmt": "15:49 18/08/2025",
-      "source_keyword": "JSON (security_systems)"
-    },
-    {
-      "ma_tbmt": "IB2500331853-01",
-      "noi_dung": "Fire & Gas Devices",
-      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
-      "chu_dau_tu": "Vietsovpetro",
-      "thoi_diem_dong_thau": "15:00 21/08/2025",
-      "thoi_gian_sua_tbmt": "09:08 11/08/2025",
-      "source_keyword": "JSON (security_systems)"
     }
   ],
-  "last_check_time": "2025-09-05T11:50:52.737062",
-  "change_alerts": []
+  "last_check_time": "2025-09-05T12:03:46.181701",
+  "change_alerts": [
+    {
+      "timestamp": "2025-09-05T11:40:29.689071",
+      "changes": {
+        "added": [
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "removed": [
+          {
+            "ma_tbmt": "IB2500378474-00",
+            "noi_dung": "VT-2841/25-XL-DA-TTH. Cao su cho bến cập tàu RC-12",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "10:30 05/09/2025",
+            "source_keyword": "JSON (vietsovpetro_direct)"
+          },
+          {
+            "ma_tbmt": "IB2500378304-00",
+            "noi_dung": "VT-2557/25-XL-DA-TTH. Cao su cho bến cập tàu BK-26",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "10:00 05/09/2025",
+            "source_keyword": "JSON (vietsovpetro_direct)"
+          },
+          {
+            "ma_tbmt": "IB2500378100-00",
+            "noi_dung": "Vật tư khám nghiệm xuồng cứu sinh (VT-3000/25-CĐ-TTH)",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "14:00 17/09/2025",
+            "thoi_gian_sua_tbmt": "09:05 05/09/2025",
+            "source_keyword": "JSON (vietsovpetro_direct)"
+          },
+          {
+            "ma_tbmt": "IB2500378119-00",
+            "noi_dung": "VT-3073/25-KB - Phụ tùng cơ khí thiết bị khoan cho đại tu giàn Tam Đảo 05- phần 2",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 29/09/2025",
+            "thoi_gian_sua_tbmt": "09:05 05/09/2025",
+            "source_keyword": "JSON (vietsovpetro_direct)"
+          },
+          {
+            "ma_tbmt": "IB2500378117-00",
+            "noi_dung": "(VT-3172/25-XL-TTH-THAONTP.TM) Máy công cụ các loại (máy mài, máy khoan...) - Dự án: Lô 09-1",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "09:02 05/09/2025",
+            "source_keyword": "JSON (vietsovpetro_direct)"
+          },
+          {
+            "ma_tbmt": "IB2500377903-00",
+            "noi_dung": "Dịch vụ mạ kẽm -Dự án Đại Hùng Nam, Dự án phát triển mỏ Đại Hùng, Lô 05.1(A), ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "07:18 05/09/2025",
+            "source_keyword": "JSON (vietsovpetro_direct)"
+          }
+        ],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "total_new": 7,
+        "total_old": 12,
+        "has_changes": true,
+        "summary": {
+          "added_count": 1,
+          "removed_count": 6,
+          "modified_count": 0,
+          "unchanged_count": 6
+        }
+      },
+      "alert_type": "results_changed"
+    }
+  ]
 }

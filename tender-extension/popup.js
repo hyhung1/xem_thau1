@@ -2,7 +2,7 @@
 // Handles the popup interface when users click the extension icon
 
 // Configuration
-const DEFAULT_SERVER_URL = 'http://172.16.16.76:8000';
+const DEFAULT_SERVER_URL = 'http://172.16.16.76:8200';
 let currentServerUrl = DEFAULT_SERVER_URL;
 
 // DOM elements

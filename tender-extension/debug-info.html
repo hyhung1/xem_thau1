@@ -117,7 +117,7 @@
             testElement.innerHTML = '<div class="warning">⏳ Testing connection...</div>';
             
             try {
-                const response = await fetch('http://172.16.16.76:8000/api/latest-results');
+                const response = await fetch('http://172.16.16.76:8200/api/latest-results');
                 const data = await response.json();
                 testElement.innerHTML = `
                     <div class="success">✅ Server connection successful</div>
