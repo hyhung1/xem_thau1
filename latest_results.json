@@ -1,22 +1,13 @@
 {
   "results": [
     {
-      "ma_tbmt": "IB2500331853-02",
-      "noi_dung": "Fire & Gas Devices",
+      "ma_tbmt": "IB2500378796-00",
+      "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
       "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
       "chu_dau_tu": "Vietsovpetro",
-      "thoi_diem_dong_thau": "15:00 21/08/2025",
-      "thoi_gian_sua_tbmt": "15:49 18/08/2025",
-      "source_keyword": "JSON (security_systems)"
-    },
-    {
-      "ma_tbmt": "IB2500331853-01",
-      "noi_dung": "Fire & Gas Devices",
-      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
-      "chu_dau_tu": "Vietsovpetro",
-      "thoi_diem_dong_thau": "15:00 21/08/2025",
-      "thoi_gian_sua_tbmt": "09:08 11/08/2025",
-      "source_keyword": "JSON (security_systems)"
+      "thoi_diem_dong_thau": "09:00 23/09/2025",
+      "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+      "source_keyword": "JSON (electronics_telecom)"
     },
     {
       "ma_tbmt": "IB2500330944-02",
@@ -53,10 +44,28 @@
       "thoi_diem_dong_thau": "09:00 18/09/2025",
       "thoi_gian_sua_tbmt": "08:55 03/09/2025",
       "source_keyword": "JSON (electronics_telecom)"
+    },
+    {
+      "ma_tbmt": "IB2500331853-02",
+      "noi_dung": "Fire & Gas Devices",
+      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+      "chu_dau_tu": "Vietsovpetro",
+      "thoi_diem_dong_thau": "15:00 21/08/2025",
+      "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+      "source_keyword": "JSON (security_systems)"
+    },
+    {
+      "ma_tbmt": "IB2500331853-01",
+      "noi_dung": "Fire & Gas Devices",
+      "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+      "chu_dau_tu": "Vietsovpetro",
+      "thoi_diem_dong_thau": "15:00 21/08/2025",
+      "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+      "source_keyword": "JSON (security_systems)"
     }
   ],
-  "total": 6,
-  "last_updated": "2025-09-05T10:39:59.776727",
+  "total": 7,
+  "last_updated": "2025-09-05T11:50:52.734110",
   "source": "live_url_monitoring",
   "keywords": [
     "Liên doanh Việt-Nga Vietsovpetro",

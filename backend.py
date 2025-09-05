@@ -61,16 +61,34 @@ async def shutdown_event():
 # Base URL for search  
 BASE_URL = "https://dauthau.asia/thongbao/moithau/"
 
-# Multiple Vietsovpetro URLs from ab3.py and ab33.py - fixed URLs and date ranges
-VIETSOVPETRO_URLS = {
-    "security_systems": "https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&sfrom=01%2F08%2F2025&sto=04%2F09%2F2025&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1",
-    "electronics_telecom": "https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2Cli%C3%AAn+l%E1%BA%A1c%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2Ctelecom&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&sfrom=03%2F09%2F2025&sto=05%2F09%2F2025&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1"
-}
+def get_current_date_for_url():
+    """Get current date formatted for URL (DD%2FMM%2FYYYY)"""
+    current_date = datetime.now()
+    return current_date.strftime("%d%%2F%m%%2F%Y")
+
+def generate_vietsovpetro_urls():
+    """Generate URLs with dynamic end dates and fixed start dates"""
+    current_date_encoded = get_current_date_for_url()
+    
+    base_params = f"&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1"
+    
+    # Order matters for combined results - electronics_telecom first, then security_systems
+    return {
+        "electronics_telecom": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2Cli%C3%AAn+l%E1%BA%A1c%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2Ctelecom&sfrom=03%2F09%2F2025&sto={current_date_encoded}{base_params}",
+        "security_systems": f"https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire&sfrom=01%2F08%2F2025&sto={current_date_encoded}{base_params}",
+        "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom=05%2F09%2F2025&sto={current_date_encoded}{base_params}"
+    }
+
+# Dynamic URLs that auto-update end dates based on current date
+def get_vietsovpetro_urls():
+    """Get current URLs with up-to-date end dates"""
+    return generate_vietsovpetro_urls()
 
 # Output files for tender data from multiple URLs - JSON format only
 OUTPUT_FILES = {
     "security_systems": "vietsovpetro_tbmt_hh.json",     # ab3.py style (security/fire systems)
     "electronics_telecom": "vietsovpetro_tbmt_hh2.json", # ab33.py style (electronics/telecom)
+    "vietsovpetro_direct": "moi_thau_ab.json",           # Direct Vietsovpetro search
     "combined": "vietsovpetro_tbmt_combined.json"
 }
 OUTPUT_JSON = OUTPUT_FILES["combined"]  # Main JSON output file
@@ -242,13 +260,19 @@ def load_json_tender_data(filename: str) -> List[Dict]:
 
 # Removed fetch_titles_ab_style - using JSON extraction only
 
-def fetch_json_ab_style(url: str = None) -> List[Dict]:
+def fetch_json_ab_style(url: str = None, exclude_sources: List[str] = None) -> List[Dict]:
     """Fetch tender data using ab3.py/ab33.py JSON extraction method from multiple URLs"""
     all_results = []
+    exclude_sources = exclude_sources or []
     
-    # If no specific URL provided, fetch from all configured URLs
+    # If no specific URL provided, fetch from all configured URLs with current dates
     if url is None:
-        urls_to_fetch = VIETSOVPETRO_URLS
+        urls_to_fetch = get_vietsovpetro_urls()  # Get URLs with current end dates
+        # Exclude specified sources
+        urls_to_fetch = {k: v for k, v in urls_to_fetch.items() if k not in exclude_sources}
+        print(f"🗓️ Using dynamic end date: {get_current_date_for_url().replace('%2F', '/')}")
+        if exclude_sources:
+            print(f"🚫 Excluding sources: {exclude_sources}")
     else:
         # Single URL mode
         urls_to_fetch = {"single": url}
@@ -494,8 +518,9 @@ def search_tenders(keyword: str) -> List[Dict]:
         
         # Use specific Vietsovpetro URLs for exact matches
         if keyword.lower() in ["vietsovpetro", "liên doanh việt-nga", "liên doanh việt-nga vietsovpetro"]:
-            # Fetch from all configured Vietsovpetro URLs
-            for source_name, source_url in VIETSOVPETRO_URLS.items():
+            # Fetch from all configured Vietsovpetro URLs with current dates
+            current_urls = get_vietsovpetro_urls()
+            for source_name, source_url in current_urls.items():
                 try:
                     print(f"Searching {source_name} for Vietsovpetro tenders...")
                     resp = requests.get(source_url, headers=HEADERS, timeout=30)
@@ -717,8 +742,8 @@ async def monitor_results():
         try:
             print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with JSON extraction from multiple URLs...")
             
-            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic
-            all_json_data = fetch_json_ab_style()  # Fetch JSON data (ab3.py/ab33.py style)
+            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic (exclude vietsovpetro_direct for combined view)
+            all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])  # Fetch JSON data for combined view only
             
             # Save JSON format (main approach)
             if all_json_data:
@@ -732,7 +757,8 @@ async def monitor_results():
                     print("❌ Failed to save combined tender data to JSON file")
                 
                 # Also save individual URL results to separate JSON files
-                for source_name, source_url in VIETSOVPETRO_URLS.items():
+                current_urls = get_vietsovpetro_urls()
+                for source_name, source_url in current_urls.items():
                     try:
                         source_json_data = scrape_to_json_ab_style(source_url)
                         json_output_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
@@ -861,6 +887,8 @@ async def root():
             "/api/latest-results": "Get latest search results (with smart caching)",
             "/api/file-results": "Get results from txt file (ab.py style)",
             "/api/json-results": "Get results from JSON file (ab3.py/ab33.py style)",
+            "/api/results-by-source": "Get results organized by source for tab display",
+            "/api/source/{source_name}": "Get results from specific source only",
             "/api/config": "Get configuration",
             "/api/user-ip": "Get user IP",
             "/api/monitoring/start": "Start monitoring",
@@ -868,6 +896,7 @@ async def root():
             "/api/monitoring/status": "Get monitoring status",
             "/api/monitoring/alerts": "Get change alerts",
             "/api/extract-json": "Manually extract tender data (ab3.py/ab33.py JSON style)",
+            "/api/date-range": "Get current dynamic date range used in URLs",
             "/api/data-sync-status": "Check synchronization status between data sources",
             "/api/force-sync": "Force synchronization of all data sources"
         },
@@ -880,9 +909,11 @@ async def root():
             "force_refresh": "Option to bypass cache and get live data"
         },
         "multi_url_info": {
-            "total_urls": len(VIETSOVPETRO_URLS),
-            "sources": list(VIETSOVPETRO_URLS.keys()),
-            "output_files": OUTPUT_FILES
+            "total_urls": len(get_vietsovpetro_urls()),
+            "sources": list(get_vietsovpetro_urls().keys()),
+            "output_files": OUTPUT_FILES,
+            "current_end_date": get_current_date_for_url().replace('%2F', '/'),
+            "auto_update": True
         }
     }
 
@@ -938,10 +969,17 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
-            # For Vietsovpetro, get fresh data from multiple URLs
-            keyword_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
-            all_results.extend(keyword_results)
-            data_source = f"fresh_multi_url_scraping ({len(VIETSOVPETRO_URLS)} sources)"
+            # For Vietsovpetro, get fresh data from combined URLs only (exclude vietsovpetro_direct for combined view)
+            combined_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])
+            if combined_json_data:
+                combined_results = convert_json_to_backend_format(combined_json_data)
+                all_results.extend(combined_results)
+                data_source = f"fresh_combined_url_scraping (2 sources: security_systems + electronics_telecom)"
+            else:
+                # Fallback to search_tenders for specific keywords
+                keyword_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
+                all_results.extend(keyword_results)
+                data_source = "fresh_keyword_search"
             
             # Add other keywords if requested
             for keyword in search_keywords:
@@ -1016,6 +1054,122 @@ async def get_json_results():
         "format_note": "results are converted to backend format, raw_json is original ab3.py/ab33.py format"
     }
 
+@app.get("/api/results-by-source")
+async def get_results_by_source():
+    """Get results organized by source for tab display in frontend"""
+    try:
+        sources_data = {}
+        current_urls = get_vietsovpetro_urls()
+        
+        # Get data from each source separately
+        for source_name, source_url in current_urls.items():
+            try:
+                # Get JSON data from this specific source
+                json_data = scrape_to_json_ab_style(source_url)
+                
+                # Convert to backend format
+                backend_format = convert_json_to_backend_format(json_data) if json_data else []
+                
+                # Load from individual file if available
+                source_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+                file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
+                file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+                
+                sources_data[source_name] = {
+                    "name": source_name.replace('_', ' ').title(),
+                    "live_results": backend_format,
+                    "file_results": file_backend_format,
+                    "live_count": len(backend_format),
+                    "file_count": len(file_backend_format),
+                    "raw_json": json_data,
+                    "file_raw_json": file_data,
+                    "source_file": source_file,
+                    "last_checked": datetime.now().isoformat()
+                }
+                
+            except Exception as e:
+                sources_data[source_name] = {
+                    "name": source_name.replace('_', ' ').title(),
+                    "live_results": [],
+                    "file_results": [],
+                    "live_count": 0,
+                    "file_count": 0,
+                    "raw_json": [],
+                    "file_raw_json": [],
+                    "error": str(e),
+                    "source_file": OUTPUT_FILES.get(source_name, "N/A"),
+                    "last_checked": datetime.now().isoformat()
+                }
+        
+        return {
+            "sources": sources_data,
+            "total_sources": len(sources_data),
+            "available_tabs": [
+                {"key": "electronics_telecom", "label": "Electronics & Telecom", "icon": "fas fa-broadcast-tower"},
+                {"key": "security_systems", "label": "Security & Fire Systems", "icon": "fas fa-shield-alt"},
+                {"key": "vietsovpetro_direct", "label": "Vietsovpetro Direct", "icon": "fas fa-industry"}
+            ],
+            "last_updated": datetime.now().isoformat()
+        }
+        
+    except Exception as e:
+        return {
+            "sources": {},
+            "error": str(e),
+            "total_sources": 0,
+            "available_tabs": []
+        }
+
+@app.get("/api/source/{source_name}")
+async def get_source_results(source_name: str):
+    """Get results from a specific source only"""
+    try:
+        current_urls = get_vietsovpetro_urls()
+        
+        if source_name not in current_urls:
+            raise HTTPException(status_code=404, detail=f"Source '{source_name}' not found")
+        
+        source_url = current_urls[source_name]
+        
+        # Get fresh data from this source
+        json_data = scrape_to_json_ab_style(source_url)
+        backend_format = convert_json_to_backend_format(json_data) if json_data else []
+        
+        # Also check file data
+        source_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+        file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
+        file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+        
+        return {
+            "source": source_name,
+            "source_label": source_name.replace('_', ' ').title(),
+            "live_results": backend_format,
+            "file_results": file_backend_format,
+            "live_count": len(backend_format),
+            "file_count": len(file_backend_format),
+            "raw_json": json_data,
+            "file_raw_json": file_data,
+            "source_file": source_file,
+            "last_checked": datetime.now().isoformat(),
+            "url_info": {
+                "start_date": current_urls[source_name].split("sfrom=")[1].split("&")[0].replace("%2F", "/"),
+                "end_date": current_urls[source_name].split("sto=")[1].split("&")[0].replace("%2F", "/"),
+                "query_terms": source_url.split("?q=")[1].split("&")[0]
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        return {
+            "source": source_name,
+            "error": str(e),
+            "live_results": [],
+            "file_results": [],
+            "live_count": 0,
+            "file_count": 0
+    }
+
 @app.get("/api/config")
 async def get_config():
     """Get configuration (for compatibility with frontend)"""
@@ -1045,6 +1199,39 @@ async def update_config(config_data: dict):
 async def get_user_ip():
     """Get user IP (placeholder)"""
     return {"ip": "127.0.0.1"}
+
+@app.get("/api/date-range")
+async def get_current_date_range():
+    """Get current dynamic date range used in URLs"""
+    current_end_date = get_current_date_for_url()
+    current_end_readable = current_end_date.replace('%2F', '/')
+    
+    return {
+        "date_range": {
+            "electronics_telecom": {
+                "start_date": "03/09/2025",  # Fixed start date  
+                "end_date": current_end_readable,  # Dynamic end date
+                "start_encoded": "03%2F09%2F2025",
+                "end_encoded": current_end_date
+            },
+            "security_systems": {
+                "start_date": "01/08/2025",  # Fixed start date
+                "end_date": current_end_readable,  # Dynamic end date
+                "start_encoded": "01%2F08%2F2025",
+                "end_encoded": current_end_date
+            },
+            "vietsovpetro_direct": {
+                "start_date": "05/09/2025",  # Fixed start date (matches the provided URL)
+                "end_date": current_end_readable,  # Dynamic end date
+                "start_encoded": "05%2F09%2F2025", 
+                "end_encoded": current_end_date
+            }
+        },
+        "auto_update": True,
+        "description": "End dates automatically update to current date, start dates remain fixed",
+        "current_urls": get_vietsovpetro_urls(),
+        "last_generated": datetime.now().isoformat()
+    }
 
 @app.get("/api/status")
 async def get_status():
@@ -1112,8 +1299,8 @@ async def clear_alerts():
 async def extract_json_manual():
     """Manually trigger ab3.py/ab33.py-style JSON extraction from multiple URLs"""
     try:
-        # Extract JSON data from all configured URLs
-        all_json_data = fetch_json_ab_style()  # Fetch JSON data
+        # Extract JSON data from all configured URLs (including vietsovpetro_direct for manual extraction)
+        all_json_data = fetch_json_ab_style()  # Fetch JSON data from all sources
         if not all_json_data:
             return {
                 "success": False,
@@ -1128,7 +1315,8 @@ async def extract_json_manual():
         
         # Also save individual results to separate JSON files
         individual_results = {}
-        for source_name, source_url in VIETSOVPETRO_URLS.items():
+        current_urls = get_vietsovpetro_urls()
+        for source_name, source_url in current_urls.items():
             try:
                 source_json_data = scrape_to_json_ab_style(source_url)
                 json_output_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
@@ -1158,13 +1346,13 @@ async def extract_json_manual():
             "last_updated": datetime.now().isoformat(),
             "source": "manual_json_extraction_multi_url",
             "keywords": monitoring_keywords,
-            "urls": list(VIETSOVPETRO_URLS.keys())
+            "urls": list(get_vietsovpetro_urls().keys())
         }
         cache_success = save_json_data(fresh_data, LATEST_RESULTS_FILE)
         
         return {
             "success": json_success and cache_success,
-            "message": f"Successfully extracted {len(all_json_data)} JSON entries from {len(VIETSOVPETRO_URLS)} URLs" if json_success and cache_success else "Partial success - check logs",
+            "message": f"Successfully extracted {len(all_json_data)} JSON entries from {len(get_vietsovpetro_urls())} URLs" if json_success and cache_success else "Partial success - check logs",
             "total_json": len(all_json_data),
             "total_backend_format": len(backend_format_results),
             "json_data": all_json_data[:10],  # Show first 10 JSON entries
@@ -1174,7 +1362,7 @@ async def extract_json_manual():
             "extract_time": datetime.now().isoformat(),
             "json_saved": json_success,
             "cache_updated": cache_success,
-            "urls_processed": len(VIETSOVPETRO_URLS)
+            "urls_processed": len(get_vietsovpetro_urls())
         }
     
     except Exception as e:
@@ -1280,11 +1468,11 @@ async def force_data_sync():
         
         # Step 1: Extract fresh JSON data from multiple URLs
         try:
-            json_data = fetch_json_ab_style()  # Fetch JSON from all URLs
+            json_data = fetch_json_ab_style()  # Fetch JSON from all URLs for sync
             # Clean and validate results like in get_latest_results
             structured_results = convert_json_to_backend_format(json_data) if json_data else []
             structured_results = clean_and_validate_results(structured_results)
-            results["steps"].append(f"✅ Extracted {len(json_data)} JSON entries and {len(structured_results)} structured results from {len(VIETSOVPETRO_URLS)} URLs")
+            results["steps"].append(f"✅ Extracted {len(json_data)} JSON entries and {len(structured_results)} structured results from {len(get_vietsovpetro_urls())} URLs")
         except Exception as e:
             results["errors"].append(f"Failed to extract from URL: {e}")
             results["success"] = False

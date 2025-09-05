@@ -419,6 +419,51 @@ body {
 
 /* Remove old date-item styles since we're using new layout */
 
+.results-tabs {
+  display: flex;
+  border-bottom: 2px solid #f1f3f4;
+  margin: 10px 15px 0 15px;
+  gap: 2px;
+}
+
+.tab-button {
+  background: #f8f9fa;
+  border: none;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #666;
+  border-radius: 8px 8px 0 0;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 3px solid transparent;
+  min-width: 160px;
+  justify-content: center;
+}
+
+.tab-button:hover {
+  background: #e9ecef;
+  color: #495057;
+}
+
+.tab-button.active {
+  background: #fff;
+  color: #667eea;
+  border-bottom: 3px solid #667eea;
+  box-shadow: 0 -2px 8px rgba(102, 126, 234, 0.1);
+}
+
+.tab-button i {
+  font-size: 0.8rem;
+}
+
+.tab-button.active i {
+  color: #667eea;
+}
+
 
 
 
@@ -514,5 +559,23 @@ body {
     min-width: auto;
     width: 100%;
     align-self: stretch;
+  }
+  
+  /* Tab responsive design */
+  .results-tabs {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .tab-button {
+    min-width: auto;
+    width: 100%;
+    border-radius: 6px;
+    border-bottom: 2px solid transparent;
+  }
+  
+  .tab-button.active {
+    border-radius: 6px;
+    border-bottom: 2px solid #667eea;
   }
 }

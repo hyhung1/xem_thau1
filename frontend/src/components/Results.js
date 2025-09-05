@@ -2,7 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 
 const Results = ({ searchKeywords }) => {
   const [results, setResults] = useState([]);
+  const [vietsovpetroDirectResults, setVietsovpetroDirectResults] = useState([]);
+  const [activeTab, setActiveTab] = useState('combined');
   const [loading, setLoading] = useState(false);
+  const [vietsovpetroLoading, setVietsovpetroLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [lastAlertCheck, setLastAlertCheck] = useState(0);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -69,6 +72,32 @@ const Results = ({ searchKeywords }) => {
       setLoading(false);
     }
   }, [searchKeywords]);
+
+  const fetchVietsovpetroDirectResults = useCallback(async () => {
+    setVietsovpetroLoading(true);
+    
+    try {
+      const response = await fetch('/api/source/vietsovpetro_direct');
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      const newResults = data.live_results || [];
+      
+      setVietsovpetroDirectResults(newResults);
+      setLastUpdated(new Date());
+      
+      console.log(`Fetched ${newResults.length} Vietsovpetro Direct results`);
+      
+    } catch (error) {
+      console.error('Vietsovpetro Direct fetch error:', error);
+      setVietsovpetroDirectResults([]);
+    } finally {
+      setVietsovpetroLoading(false);
+    }
+  }, []);
 
   // Check for backend changes (minimal polling - only when necessary)
   const checkForBackendChanges = useCallback(async () => {
@@ -137,8 +166,9 @@ const Results = ({ searchKeywords }) => {
   useEffect(() => {
     if (searchKeywords && searchKeywords.length > 0) {
       performSearch();
+      fetchVietsovpetroDirectResults();
     }
-  }, [searchKeywords, performSearch]);
+  }, [searchKeywords, performSearch, fetchVietsovpetroDirectResults]);
 
   // Set up minimal polling to check for backend changes
   useEffect(() => {
@@ -155,9 +185,55 @@ const Results = ({ searchKeywords }) => {
 
   // No need to update timestamp display since we're showing absolute time
 
+  const renderResultsList = (resultsList, isLoading, emptyMessage) => {
+    if (isLoading) {
+      return (
+        <div className="loading">
+          <i className="fas fa-spinner fa-spin"></i>
+          Searching for tenders...
+        </div>
+      );
+    }
+    
+    if (resultsList.length === 0) {
+      return (
+        <div className="empty-state">
+          {emptyMessage}
+        </div>
+      );
+    }
+    
+    return resultsList.map((result, index) => (
+      <div key={index} className="result-item">
+        <div className="result-main">
+          <div className="result-layout">
+            <div className="result-left-section">
+              <div className="result-code">
+                <strong>Mã TBMT:</strong> {result.ma_tbmt || 'N/A'}
+              </div>
+              <div className="result-content">
+                <strong>Nội dung:</strong> {result.noi_dung || 'N/A'}
+              </div>
+            </div>
+            <div className="result-dates-aligned">
+              <div className="result-posted-date">
+                <i className="fas fa-calendar-plus"></i>
+                <span><strong>Ngày đăng tải:</strong> {result.thoi_gian_sua_tbmt || 'N/A'}</span>
+              </div>
+              <div className="result-closing-date">
+                <i className="fas fa-calendar-times"></i>
+                <span><strong>Ngày đóng thầu:</strong> {result.thoi_diem_dong_thau || 'N/A'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    ));
+  };
+
   return (
     <div className="card">
-            <div className="card-header" style={{ marginTop: '-15px', position: 'relative' }}>
+      <div className="card-header" style={{ marginTop: '-15px', position: 'relative' }}>
         <i className="fas fa-list"></i>
         <h2>Search Results</h2>
         {searchKeywords && searchKeywords.length > 0 && (
@@ -179,45 +255,37 @@ const Results = ({ searchKeywords }) => {
           {message.text}
         </div>
       )}
-      
-      <div className="user-list" style={{ marginTop: message ? '0' : '-20px' }}>
-        {loading ? (
-          <div className="loading">
-            <i className="fas fa-spinner fa-spin"></i>
-            Searching for tenders...
-          </div>
-        ) : results.length === 0 ? (
-          <div className="empty-state">
-            No results yet. Click the Search button to find tenders.
-          </div>
-        ) : (
-          results.map((result, index) => (
-            <div key={index} className="result-item">
-              <div className="result-main">
-                <div className="result-layout">
-                  <div className="result-left-section">
-                    <div className="result-code">
-                      <strong>Mã TBMT:</strong> {result.ma_tbmt || 'N/A'}
-                    </div>
-                    <div className="result-content">
-                      <strong>Nội dung:</strong> {result.noi_dung || 'N/A'}
-                    </div>
-                  </div>
-                  <div className="result-dates-aligned">
-                    <div className="result-posted-date">
-                      <i className="fas fa-calendar-plus"></i>
-                      <span><strong>Ngày đăng tải:</strong> {result.thoi_gian_sua_tbmt || 'N/A'}</span>
-                    </div>
-                    <div className="result-closing-date">
-                      <i className="fas fa-calendar-times"></i>
-                      <span><strong>Ngày đóng thầu:</strong> {result.thoi_diem_dong_thau || 'N/A'}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
 
-            </div>
-          ))
+      {/* Tab Navigation */}
+      <div className="results-tabs">
+        <button 
+          className={`tab-button ${activeTab === 'combined' ? 'active' : ''}`}
+          onClick={() => setActiveTab('combined')}
+        >
+          <i className="fas fa-filter"></i>
+          Filter Keywords ({results.length})
+        </button>
+        <button 
+          className={`tab-button ${activeTab === 'vietsovpetro_direct' ? 'active' : ''}`}
+          onClick={() => setActiveTab('vietsovpetro_direct')}
+        >
+          <i className="fas fa-industry"></i>
+          VSP ({vietsovpetroDirectResults.length})
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      <div className="user-list" style={{ marginTop: '10px' }}>
+        {activeTab === 'combined' && renderResultsList(
+          results, 
+          loading,
+          'No filter keyword results yet. Click the Search button to find tenders.'
+        )}
+        
+        {activeTab === 'vietsovpetro_direct' && renderResultsList(
+          vietsovpetroDirectResults,
+          vietsovpetroLoading,
+          'No VSP results yet. Data loads automatically with search.'
         )}
       </div>
     </div>
