@@ -102,21 +102,16 @@ const Keywords = React.memo(({ config, onUpdateKeywords }) => {
           {message.text}
         </div>
       )}
-      <div className="keyword-list">
+      <div className="keyword-grid">
         {config.keywords.length === 0 ? (
           <div className="empty-state">
             No keywords added yet.<br />Add your first keyword above.
           </div>
         ) : (
           config.keywords.map((keyword, index) => (
-            <div key={index} className="keyword-item">
+            <div key={index} className="keyword-chip">
+              <i className="fas fa-tag"></i>
               <span className="keyword-text">{keyword}</span>
-              <button 
-                className="remove-btn" 
-                onClick={() => removeKeyword(index)}
-              >
-                <i className="fas fa-trash"></i> Remove
-              </button>
             </div>
           ))
         )}

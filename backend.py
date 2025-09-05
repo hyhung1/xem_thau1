@@ -61,15 +61,19 @@ async def shutdown_event():
 # Base URL for search  
 BASE_URL = "https://dauthau.asia/thongbao/moithau/"
 
-# Vietsovpetro specific URL from ab.py (for exact match)
-VIETSOVPETRO_URL = ("https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro"
-       "&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&sfrom=21%2F08%2F2025&sto=21%2F08%2F2025"
-       "&is_advance=0&is_province=0&is_kqlcnt=0&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1"
-       "&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0"
-       "&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1")
+# Multiple Vietsovpetro URLs from ab3.py and ab33.py - fixed URLs and date ranges
+VIETSOVPETRO_URLS = {
+    "security_systems": "https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&sfrom=01%2F08%2F2025&sto=04%2F09%2F2025&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1",
+    "electronics_telecom": "https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2Cli%C3%AAn+l%E1%BA%A1c%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2Ctelecom&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&sfrom=03%2F09%2F2025&sto=05%2F09%2F2025&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1"
+}
 
-# Output file for tender titles (same as ab.py)
-OUTPUT_TXT = "vietsovpetro_tbmt1.txt"
+# Output files for tender data from multiple URLs - JSON format only
+OUTPUT_FILES = {
+    "security_systems": "vietsovpetro_tbmt_hh.json",     # ab3.py style (security/fire systems)
+    "electronics_telecom": "vietsovpetro_tbmt_hh2.json", # ab33.py style (electronics/telecom)
+    "combined": "vietsovpetro_tbmt_combined.json"
+}
+OUTPUT_JSON = OUTPUT_FILES["combined"]  # Main JSON output file
 
 # Headers to avoid being blocked
 HEADERS = {
@@ -83,7 +87,17 @@ monitoring_task = None
 previous_results = []
 change_alerts = []
 last_check_time = None
-monitoring_keywords = ["Liên doanh Việt-Nga Vietsovpetro"]
+monitoring_keywords = [
+    "Liên doanh Việt-Nga Vietsovpetro",
+    "Kình Ngư Trắng Nam",
+    "liên lạc", 
+    "Thiên Nga Hải Âu",
+    "telecom",
+    "CCTV",
+    "Radio",
+    "truyền dẫn",
+    "fire"
+]
 MONITORING_INTERVAL = 30  # Check every 5 minutes (300 seconds)
 
 # Persistent storage files
@@ -95,92 +109,171 @@ def clean_text(s: str) -> str:
     s = re.sub(r"\s+", " ", s or "").strip()
     return s
 
-def extract_titles_from_table(soup: BeautifulSoup) -> List[str]:
-    """Strategy 1: Extract tender titles from table format (same as ab.py)"""
-    titles = []
-    for tr in soup.select("table tr"):
-        tds = tr.find_all("td")
-        if not tds:
-            continue
-        # First column usually contains tender code (IB...) + tender title (longer anchor)
-        links = tds[0].find_all("a", href=True)
-        if not links:
-            continue
+def normalize_space(s: str) -> str:
+    """Normalize spaces like in ab3.py/ab33.py"""
+    s = re.sub(r"\s+", " ", s, flags=re.UNICODE)
+    # Remove leading decoration characters
+    s = s.lstrip("_–-• ").strip()
+    return s
 
-        # Get anchor with longest text that's not the IB... code
-        best = ""
-        for a in links:
-            txt = clean_text(a.get_text())
-            if not txt:
-                continue
-            if re.match(r"^IB\d{9,}-\d{2}$", txt):  # filter tender codes
-                continue
-            if len(txt) > len(best):
-                best = txt
+# Pattern matching for tender codes (from ab3.py/ab33.py)
+RE_IB = re.compile(r"^\(?\s*IB\d{10}(?:-\d+)?\s*\)?$", flags=re.I)
+RE_DVN = re.compile(r"^\(?\s*DVN[-A-Z0-9/_.()]+?\s*\)?$", flags=re.I)
 
-        if best and len(best) >= 10:
-            titles.append(best)
+def is_code_line(s: str) -> bool:
+    """Check if a line is a tender code (from ab3.py/ab33.py)"""
+    return bool(RE_IB.match(s)) or bool(RE_DVN.match(s))
 
-    return titles
+def find_tbmt_table(soup: BeautifulSoup):
+    """Find table with TBMT headers like in ab3.py/ab33.py"""
+    for table in soup.select("table"):
+        ths = [th.get_text(strip=True).upper() for th in table.select("thead th")]
+        if not ths:
+            ths = [th.get_text(strip=True).upper() for th in table.select("tr th")]
+        if {"GÓI THẦU", "NGÀY ĐĂNG TẢI", "ĐÓNG THẦU"} <= set(ths):
+            idx = {name: ths.index(name) for name in ["GÓI THẦU", "NGÀY ĐĂNG TẢI", "ĐÓNG THẦU"]}
+            return table, idx
+    return None, None
 
-def extract_titles_from_cards(soup: BeautifulSoup) -> List[str]:
-    """Strategy 2: Extract from card/div format if not table (same as ab.py)"""
-    titles = []
-    # Common selectors for card-style layouts
-    candidates = soup.select(
-        ".list-package-item a, .package-name a, .pkg-name a, .title a, h3 a"
-    )
-    for a in candidates:
-        txt = clean_text(a.get_text())
-        if not txt:
-            continue
-        if re.match(r"^IB\d{9,}-\d{2}$", txt):
-            continue
-        # Filter out non-title links
-        if len(txt) >= 10:
-            titles.append(txt)
-    return titles
+def extract_ten_goi(td) -> str:
+    """Extract tender package name from table cell (from ab3.py/ab33.py)"""
+    raw = td.get_text(separator="\n", strip=True)
+    lines = [normalize_space(ln) for ln in raw.split("\n") if ln.strip()]
 
-def dedup_keep_order(items: List[str]) -> List[str]:
-    """Remove duplicates while preserving order (same as ab.py)"""
-    seen = set()
-    out = []
-    for x in items:
-        if x not in seen:
-            seen.add(x)
-            out.append(x)
-    return out
+    # Remove code lines
+    cand = [ln for ln in lines if ln and not is_code_line(ln)]
 
-def fetch_titles_ab_style(url: str) -> List[str]:
-    """Fetch tender titles using ab.py extraction method"""
+    # Prioritize lines with lowercase/Vietnamese characters
+    cand_lower = [ln for ln in cand if re.search(r"[a-zà-ỹ]", ln, flags=re.IGNORECASE)]
+    if cand_lower:
+        # Choose longest line to avoid fragments like "/3164)"
+        return max(cand_lower, key=len)
+
+    # Fallback: choose longest remaining line
+    return max(cand, key=len) if cand else ""
+
+# regex nhận diện mã TBMT kiểu IB2500330944-02 (đuôi -02 có/không đều được) - từ ab33.py
+RE_IB_ANYWHERE = re.compile(r"IB\d{10}(?:-\d+)?", flags=re.I)
+
+def extract_ma_tbmt(td) -> str:
+    """Trích mã TBMT (IB...) từ cột GÓI THẦU (ưu tiên text, fallback href/thẻ con) - từ ab33.py"""
+    text = td.get_text(" ", strip=True)
+    m = RE_IB_ANYWHERE.search(text)
+    if m:
+        return m.group(0).upper()
+    # Fallback: tìm trong href/title của các thẻ a
+    for a in td.select("a[href]"):
+        src = (a.get_text(" ", strip=True) or "") + " " + (a.get("href") or "") + " " + (a.get("title") or "")
+        m = RE_IB_ANYWHERE.search(src)
+        if m:
+            return m.group(0).upper()
+    return ""
+
+def scrape_to_json_ab_style(url: str) -> List[Dict]:
+    """Scrape tender data like ab3.py/ab33.py and return as JSON list"""
     try:
         resp = requests.get(url, headers=HEADERS, timeout=30)
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "lxml")
 
-        titles = extract_titles_from_table(soup)
-        if not titles:
-            titles = extract_titles_from_cards(soup)
+        table, idx = find_tbmt_table(soup)
+        if not table:
+            print(f"No TBMT table found for URL: {url[:100]}...")
+            return []
 
-        titles = [clean_text(t) for t in titles]
-        titles = [t for t in titles if t]          # remove empty
-        titles = dedup_keep_order(titles)
+        rows = table.select("tbody tr")
+        results = []
+        for tr in rows:
+            tds = tr.find_all("td")
+            if len(tds) < max(idx.values()) + 1:
+                continue
 
-        return titles
+            # Extract ma_tbmt (tender code) like ab33.py
+            ma_tbmt = extract_ma_tbmt(tds[idx["GÓI THẦU"]])
+            ten_goi = extract_ten_goi(tds[idx["GÓI THẦU"]])
+            ngay_dang = normalize_space(tds[idx["NGÀY ĐĂNG TẢI"]].get_text(" ", strip=True))
+            dong_thau = normalize_space(tds[idx["ĐÓNG THẦU"]].get_text(" ", strip=True))
+
+            if ten_goi or ma_tbmt:
+                results.append({
+                    "ma_tbmt": ma_tbmt,                  # NEW: Real tender code
+                    "noi_dung": ten_goi,
+                    "ngay_dang_tai": ngay_dang,
+                    "ngay_dong_thau": dong_thau
+                })
+
+        return results
+        
     except Exception as e:
-        print(f"Error fetching titles: {e}")
+        print(f"Error scraping from {url[:100]}...: {e}")
         return []
 
-def save_titles_to_file(titles: List[str], filename: str = OUTPUT_TXT) -> bool:
-    """Save titles to txt file in ab.py format"""
+def save_json_tender_data(data: List[Dict], filename: str) -> bool:
+    """Save tender data to JSON file in ab3.py/ab33.py format"""
     try:
         with open(filename, "w", encoding="utf-8") as f:
-            for title in titles:
-                f.write(title + "\n")
+            json.dump(data, f, ensure_ascii=False, indent=2)
         return True
     except Exception as e:
-        print(f"Error saving titles to file: {e}")
+        print(f"Error saving tender data to {filename}: {e}")
         return False
+
+def load_json_tender_data(filename: str) -> List[Dict]:
+    """Load tender data from JSON file in ab3.py/ab33.py format"""
+    try:
+        if not os.path.exists(filename):
+            return []
+        
+        with open(filename, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        
+        # Validate structure
+        if isinstance(data, list):
+            return data
+        else:
+            print(f"Invalid JSON structure in {filename}, expected list")
+            return []
+            
+    except Exception as e:
+        print(f"Error loading tender data from {filename}: {e}")
+        return []
+
+# Removed TXT extraction functions - using JSON extraction only
+
+# Removed fetch_titles_ab_style - using JSON extraction only
+
+def fetch_json_ab_style(url: str = None) -> List[Dict]:
+    """Fetch tender data using ab3.py/ab33.py JSON extraction method from multiple URLs"""
+    all_results = []
+    
+    # If no specific URL provided, fetch from all configured URLs
+    if url is None:
+        urls_to_fetch = VIETSOVPETRO_URLS
+    else:
+        # Single URL mode
+        urls_to_fetch = {"single": url}
+    
+    for source_name, source_url in urls_to_fetch.items():
+        try:
+            print(f"JSON scraping from {source_name}: {source_url[:100]}...")
+            results = scrape_to_json_ab_style(source_url)
+            
+            # Add source information to each result
+            for result in results:
+                result["source"] = source_name
+                result["source_url"] = source_name
+            
+            all_results.extend(results)
+            print(f"✅ Found {len(results)} JSON entries from {source_name}")
+            
+        except Exception as e:
+            print(f"❌ Error fetching JSON data from {source_name}: {e}")
+    
+    return all_results
+
+# Removed fetch_titles_from_single_url - using JSON extraction only
+
+# Removed save_titles_to_file - using JSON format only
 
 def save_json_data(data: dict, filename: str) -> bool:
     """Save data to JSON file with error handling"""
@@ -310,20 +403,20 @@ def extract_tender_info(soup: BeautifulSoup) -> List[Dict]:
         
         tender = {}
         
-        # Extract tender code (ma_tbmt)
+        # Extract tender code (ma_tbmt) and content from the combined text
         links = tds[0].find_all("a", href=True)
         for a in links:
             txt = clean_text(a.get_text())
-            if re.match(r"^IB\d{9,}-\d{2}$", txt):
-                tender["ma_tbmt"] = txt
+            
+            # Check if this text contains a tender code pattern followed by content
+            code_match = re.match(r"^(IB\d{9,}-\d{2})\s+(.+)", txt)
+            if code_match:
+                tender["ma_tbmt"] = code_match.group(1)
+                tender["noi_dung"] = code_match.group(2)
                 break
-        
-        # Extract tender title/content
-        for a in links:
-            txt = clean_text(a.get_text())
-            if txt and not re.match(r"^IB\d{9,}-\d{2}$", txt) and len(txt) > 10:
+            elif len(txt) > 10 and not tender.get("noi_dung"):
+                # Fallback: if no code pattern found, use entire text as content
                 tender["noi_dung"] = txt
-                break
         
         # Extract organization (ben_moi_thau) from column 2
         if len(tds) > 1:
@@ -395,11 +488,37 @@ def extract_tender_info(soup: BeautifulSoup) -> List[Dict]:
     return tenders
 
 def search_tenders(keyword: str) -> List[Dict]:
-    """Search for tenders by keyword"""
+    """Search for tenders by keyword, including from multiple configured URLs"""
     try:
-        # Use specific Vietsovpetro URL for exact matches
+        all_tenders = []
+        
+        # Use specific Vietsovpetro URLs for exact matches
         if keyword.lower() in ["vietsovpetro", "liên doanh việt-nga", "liên doanh việt-nga vietsovpetro"]:
-            resp = requests.get(VIETSOVPETRO_URL, headers=HEADERS, timeout=30)
+            # Fetch from all configured Vietsovpetro URLs
+            for source_name, source_url in VIETSOVPETRO_URLS.items():
+                try:
+                    print(f"Searching {source_name} for Vietsovpetro tenders...")
+                    resp = requests.get(source_url, headers=HEADERS, timeout=30)
+                    resp.raise_for_status()
+                    
+                    # Parse HTML
+                    soup = BeautifulSoup(resp.text, "lxml")
+                    
+                    # Extract tender information
+                    tenders = extract_tender_info(soup)
+                    
+                    # Add source information to each tender
+                    for tender in tenders:
+                        tender["source_keyword"] = f"{keyword} ({source_name})"
+                        tender["source_url"] = source_name
+                    
+                    all_tenders.extend(tenders)
+                    print(f"✅ Found {len(tenders)} tenders from {source_name}")
+                    
+                except requests.RequestException as e:
+                    print(f"❌ Request error from {source_name}: {e}")
+                except Exception as e:
+                    print(f"❌ Error processing {source_name}: {e}")
         else:
             # Build search URL with parameters for other keywords
             params = {
@@ -410,20 +529,22 @@ def search_tenders(keyword: str) -> List[Dict]:
                 "searching": "1"
             }
             resp = requests.get(BASE_URL, params=params, headers=HEADERS, timeout=30)
+            resp.raise_for_status()
+            
+            # Parse HTML
+            soup = BeautifulSoup(resp.text, "lxml")
+            
+            # Extract tender information
+            tenders = extract_tender_info(soup)
+            
+            # Add source keyword to each tender
+            for tender in tenders:
+                tender["source_keyword"] = keyword
+                tender["source_url"] = "general_search"
+            
+            all_tenders.extend(tenders)
         
-        resp.raise_for_status()
-        
-        # Parse HTML
-        soup = BeautifulSoup(resp.text, "lxml")
-        
-        # Extract tender information
-        tenders = extract_tender_info(soup)
-        
-        # Add source keyword to each tender
-        for tender in tenders:
-            tender["source_keyword"] = keyword
-        
-        return tenders
+        return all_tenders
         
     except requests.RequestException as e:
         print(f"Request error for keyword '{keyword}': {e}")
@@ -432,47 +553,64 @@ def search_tenders(keyword: str) -> List[Dict]:
         print(f"Error searching for keyword '{keyword}': {e}")
         return []
 
-def load_results_from_file(filename: str = OUTPUT_TXT) -> List[Dict]:
-    """Load results from the txt file created by ab.py"""
+def load_results_from_file(filename: str = OUTPUT_JSON) -> List[Dict]:
+    """Load results from JSON file - unified with load_results_from_json_file"""
+    return load_results_from_json_file(filename)
+
+def load_results_from_json_file(filename: str = OUTPUT_JSON) -> List[Dict]:
+    """Load results from JSON file in ab3.py/ab33.py format and convert to backend format"""
     try:
-        if not os.path.exists(filename):
+        json_data = load_json_tender_data(filename)
+        if not json_data:
             return []
         
+        # Convert ab3.py/ab33.py format to backend format
         tenders = []
-        with open(filename, "r", encoding="utf-8") as f:
-            for line_num, line in enumerate(f, 1):
-                line = line.strip()
-                if not line:
-                    continue
+        for i, entry in enumerate(json_data, 1):
+            # Use real ma_tbmt if available, otherwise generate ID
+            ma_tbmt = entry.get("ma_tbmt", "").strip()
+            if not ma_tbmt:
+                ma_tbmt = f"JSON-{i:03d}"
                 
-                tender = {}
-                
-                # Extract tender code (IB pattern) from the beginning
-                code_match = re.match(r"^(IB\d{9,}-\d{2})\s+(.+)", line)
-                if code_match:
-                    tender["ma_tbmt"] = code_match.group(1)
-                    content = code_match.group(2)
-                else:
-                    tender["ma_tbmt"] = f"ITEM-{line_num:03d}"
-                    content = line
-                
-                # Use the content as description
-                tender["noi_dung"] = content
-                
-                # Default values for missing fields
-                tender["ben_moi_thau"] = "Liên doanh Việt-Nga Vietsovpetro"
-                tender["chu_dau_tu"] = "Vietsovpetro" 
-                tender["thoi_diem_dong_thau"] = "N/A"
-                tender["thoi_gian_sua_tbmt"] = datetime.now().strftime("%d/%m/%Y %H:%M")
-                tender["source_keyword"] = "Liên doanh Việt-Nga Vietsovpetro"
-                
-                tenders.append(tender)
+            tender = {
+                "ma_tbmt": ma_tbmt,                          # Use real tender code
+                "noi_dung": entry.get("noi_dung", ""),
+                "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+                "chu_dau_tu": "Vietsovpetro",
+                "thoi_diem_dong_thau": entry.get("ngay_dong_thau", "N/A"),
+                "thoi_gian_sua_tbmt": entry.get("ngay_dang_tai", "N/A"),
+                "source_keyword": f"JSON ({entry.get('source', 'Unknown')})",
+                "source_url": entry.get("source_url", "Unknown")
+            }
+            tenders.append(tender)
         
         return tenders
         
     except Exception as e:
-        print(f"Error loading results from file '{filename}': {e}")
+        print(f"Error loading results from JSON file '{filename}': {e}")
         return []
+
+def convert_json_to_backend_format(json_entries: List[Dict]) -> List[Dict]:
+    """Convert ab3.py/ab33.py JSON format to backend format for comparison"""
+    backend_format = []
+    for i, entry in enumerate(json_entries, 1):
+        # Use real ma_tbmt if available, otherwise generate ID
+        ma_tbmt = entry.get("ma_tbmt", "").strip()
+        if not ma_tbmt:
+            ma_tbmt = f"JSON-{i:03d}"
+        
+        backend_entry = {
+            "ma_tbmt": ma_tbmt,                            # Use real tender code
+            "noi_dung": entry.get("noi_dung", ""),
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro", 
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": entry.get("ngay_dong_thau", "N/A"),
+            "thoi_gian_sua_tbmt": entry.get("ngay_dang_tai", "N/A"),
+            "source_keyword": f"JSON ({entry.get('source', 'Unknown')})",
+            "source_url": entry.get("source_url", "Unknown")
+        }
+        backend_format.append(backend_entry)
+    return backend_format
 
 def create_result_hash(tender: Dict) -> str:
     """Create a hash for a tender result to detect changes"""
@@ -577,27 +715,48 @@ async def monitor_results():
     
     while monitoring_active:
         try:
-            print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check and ab.py-style extraction...")
+            print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with JSON extraction from multiple URLs...")
             
-            # Step 1: Extract fresh data from URL and save to file
-            titles = fetch_titles_ab_style(VIETSOVPETRO_URL)
-            if titles:
-                success = save_titles_to_file(titles)
-                if success:
-                    print(f"✅ Automatically saved {len(titles)} tender titles to {OUTPUT_TXT}")
-                    # Print first few titles for monitoring
-                    for i, title in enumerate(titles[:3], 1):
-                        print(f"  {i:02d}. {title[:100]}{'...' if len(title) > 100 else ''}")
+            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic
+            all_json_data = fetch_json_ab_style()  # Fetch JSON data (ab3.py/ab33.py style)
+            
+            # Save JSON format (main approach)
+            if all_json_data:
+                success_json = save_json_tender_data(all_json_data, OUTPUT_JSON)
+                if success_json:
+                    print(f"✅ Automatically saved {len(all_json_data)} tender entries to {OUTPUT_JSON}")
+                    # Print first few JSON entries for monitoring
+                    for i, entry in enumerate(all_json_data[:5], 1):
+                        print(f"  {i:02d}. {entry.get('noi_dung', 'N/A')[:100]}{'...' if len(entry.get('noi_dung', '')) > 100 else ''}")
                 else:
-                    print("❌ Failed to save titles to file")
+                    print("❌ Failed to save combined tender data to JSON file")
+                
+                # Also save individual URL results to separate JSON files
+                for source_name, source_url in VIETSOVPETRO_URLS.items():
+                    try:
+                        source_json_data = scrape_to_json_ab_style(source_url)
+                        json_output_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+                        if source_json_data:
+                            save_json_tender_data(source_json_data, json_output_file)
+                            print(f"✅ Saved {len(source_json_data)} JSON entries from {source_name} to {json_output_file}")
+                    except Exception as e:
+                        print(f"❌ Error saving {source_name} JSON results: {e}")
             else:
-                print("⚠️ No titles extracted this round")
+                print("⚠️ No JSON data extracted from any URL this round")
             
-            # Step 2: Get structured results from fresh URL data (not from file)
+            # Step 2: Get structured results - use JSON data if available, fallback to search
             current_results = []
-            for keyword in monitoring_keywords:
-                keyword_results = search_tenders(keyword)
-                current_results.extend(keyword_results[:10])  # Take top 10 per keyword
+            
+            # First try to use the fresh JSON data we just extracted
+            if all_json_data:
+                current_results = convert_json_to_backend_format(all_json_data)
+                print(f"✅ Using fresh JSON data with {len(current_results)} entries for comparison")
+            else:
+                # Fallback to structured search results
+                for keyword in monitoring_keywords:
+                    keyword_results = search_tenders(keyword)
+                    current_results.extend(keyword_results[:10])  # Take top 10 per keyword
+                print(f"✅ Using structured search data with {len(current_results)} entries for comparison")
             
             # Clean and validate results
             current_results = clean_and_validate_results(current_results)
@@ -695,27 +854,35 @@ def stop_monitoring():
 async def root():
     """Root endpoint"""
     return {
-        "message": "Tender Search API - Enhanced with Data Sync",
-        "version": "1.1.0",
+        "message": "Tender Search API - Enhanced with Multi-URL Support",
+        "version": "2.0.0",
         "endpoints": {
             "/search": "Search for tenders by keyword",
             "/api/latest-results": "Get latest search results (with smart caching)",
-            "/api/file-results": "Get results from txt file",
+            "/api/file-results": "Get results from txt file (ab.py style)",
+            "/api/json-results": "Get results from JSON file (ab3.py/ab33.py style)",
             "/api/config": "Get configuration",
             "/api/user-ip": "Get user IP",
             "/api/monitoring/start": "Start monitoring",
             "/api/monitoring/stop": "Stop monitoring", 
             "/api/monitoring/status": "Get monitoring status",
             "/api/monitoring/alerts": "Get change alerts",
-            "/api/extract-titles": "Manually extract tender titles (ab.py style)",
+            "/api/extract-json": "Manually extract tender data (ab3.py/ab33.py JSON style)",
             "/api/data-sync-status": "Check synchronization status between data sources",
             "/api/force-sync": "Force synchronization of all data sources"
         },
         "improvements": {
-            "persistent_comparison": "Comparison data survives server restarts",
+            "multi_url_support": "Fetch from multiple specialized URLs simultaneously",
+            "persistent_comparison": "Comparison data survives server restarts", 
             "smart_caching": "API serves fresh data with fallback to cached",
             "data_sync_monitoring": "Track consistency between file, cache, and live data",
+            "source_tracking": "Track which URL/source each result comes from",
             "force_refresh": "Option to bypass cache and get live data"
+        },
+        "multi_url_info": {
+            "total_urls": len(VIETSOVPETRO_URLS),
+            "sources": list(VIETSOVPETRO_URLS.keys()),
+            "output_files": OUTPUT_FILES
         }
     }
 
@@ -739,7 +906,7 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
     """Get latest search results for multiple keywords"""
     # Default keywords if none provided
     if not keywords:
-        search_keywords = ["Liên doanh Việt-Nga Vietsovpetro"]
+        search_keywords = monitoring_keywords
     else:
         search_keywords = [k.strip() for k in keywords.split(",")]
     
@@ -771,10 +938,10 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
-            # For Vietsovpetro, get fresh data from URL
+            # For Vietsovpetro, get fresh data from multiple URLs
             keyword_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
             all_results.extend(keyword_results)
-            data_source = "fresh_url_scraping"
+            data_source = f"fresh_multi_url_scraping ({len(VIETSOVPETRO_URLS)} sources)"
             
             # Add other keywords if requested
             for keyword in search_keywords:
@@ -801,13 +968,13 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         }
         save_json_data(fresh_data, LATEST_RESULTS_FILE)
     
-    # Priority 3: Fallback to file results if URL scraping fails
+    # Priority 3: Fallback to JSON file results if URL scraping fails
     if not all_results:
-        print("⚠️ Fresh data failed, falling back to file results")
-        file_results = load_results_from_file()
+        print("⚠️ Fresh data failed, falling back to JSON file results")
+        file_results = load_results_from_file(OUTPUT_JSON)
         if file_results:
             all_results = file_results
-            data_source = "file_fallback"
+            data_source = "json_file_fallback"
     
     return {
         "results": all_results,
@@ -821,21 +988,39 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
 
 @app.get("/api/file-results")
 async def get_file_results():
-    """Get results from the txt file created by ab.py"""
+    """Get results from JSON file (unified endpoint)"""
     file_results = load_results_from_file()
     
     return {
         "results": file_results,
         "total": len(file_results),
-        "source": OUTPUT_TXT,
+        "source": OUTPUT_JSON,
         "load_time": datetime.now().isoformat()
+    }
+
+@app.get("/api/json-results")
+async def get_json_results():
+    """Get results from the JSON file created using ab3.py/ab33.py logic"""
+    json_results = load_results_from_json_file()
+    
+    # Also get raw JSON data in original format
+    raw_json_data = load_json_tender_data(OUTPUT_JSON)
+    
+    return {
+        "results": json_results,  # Converted to backend format
+        "raw_json": raw_json_data,  # Original ab3.py/ab33.py format
+        "total": len(json_results),
+        "raw_total": len(raw_json_data),
+        "source": OUTPUT_JSON,
+        "load_time": datetime.now().isoformat(),
+        "format_note": "results are converted to backend format, raw_json is original ab3.py/ab33.py format"
     }
 
 @app.get("/api/config")
 async def get_config():
     """Get configuration (for compatibility with frontend)"""
     return {
-        "keywords": ["Liên doanh Việt-Nga Vietsovpetro"],
+        "keywords": monitoring_keywords,
         "monitoring": {
             "enabled": monitoring_active,
             "interval": MONITORING_INTERVAL,
@@ -921,66 +1106,96 @@ async def clear_alerts():
     change_alerts = []
     return {"success": True, "message": "All alerts cleared"}
 
-@app.post("/api/extract-titles")
-async def extract_titles_manual():
-    """Manually trigger ab.py-style title extraction and update cached data"""
+# Removed extract_titles_manual - using JSON extraction only
+
+@app.post("/api/extract-json")
+async def extract_json_manual():
+    """Manually trigger ab3.py/ab33.py-style JSON extraction from multiple URLs"""
     try:
-        titles = fetch_titles_ab_style(VIETSOVPETRO_URL)
-        if not titles:
+        # Extract JSON data from all configured URLs
+        all_json_data = fetch_json_ab_style()  # Fetch JSON data
+        if not all_json_data:
             return {
                 "success": False,
-                "message": "No titles found. The website might require login or use JavaScript.",
+                "message": "No JSON data found from any URL. The websites might require login or use JavaScript.",
                 "total": 0,
-                "titles": []
+                "data": [],
+                "sources": {}
             }
         
-        # Save to txt file
-        file_success = save_titles_to_file(titles)
+        # Save combined results to main JSON file
+        json_success = save_json_tender_data(all_json_data, OUTPUT_JSON)
         
-        # Also get structured data and update cache
-        structured_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
+        # Also save individual results to separate JSON files
+        individual_results = {}
+        for source_name, source_url in VIETSOVPETRO_URLS.items():
+            try:
+                source_json_data = scrape_to_json_ab_style(source_url)
+                json_output_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+                if source_json_data:
+                    individual_success = save_json_tender_data(source_json_data, json_output_file)
+                    individual_results[source_name] = {
+                        "entries": len(source_json_data),
+                        "file": json_output_file,
+                        "saved": individual_success,
+                        "sample": source_json_data[:3]
+                    }
+            except Exception as e:
+                individual_results[source_name] = {
+                    "entries": 0,
+                    "file": "N/A",
+                    "saved": False,
+                    "error": str(e)
+                }
+        
+        # Convert to backend format for compatibility and update cache
+        backend_format_results = convert_json_to_backend_format(all_json_data)
         
         # Update latest results cache
         fresh_data = {
-            "results": structured_results,
-            "total": len(structured_results),
+            "results": backend_format_results,
+            "total": len(backend_format_results),
             "last_updated": datetime.now().isoformat(),
-            "source": "manual_extraction",
-            "keywords": ["Liên doanh Việt-Nga Vietsovpetro"]
+            "source": "manual_json_extraction_multi_url",
+            "keywords": monitoring_keywords,
+            "urls": list(VIETSOVPETRO_URLS.keys())
         }
         cache_success = save_json_data(fresh_data, LATEST_RESULTS_FILE)
         
         return {
-            "success": file_success and cache_success,
-            "message": f"Successfully extracted {len(titles)} titles and {len(structured_results)} structured results" if file_success and cache_success else "Partial success - check logs",
-            "total_titles": len(titles),
-            "total_structured": len(structured_results),
-            "titles": titles[:10],  # Show first 10 titles
-            "structured_sample": structured_results[:3],  # Show first 3 structured results
-            "filename": OUTPUT_TXT,
+            "success": json_success and cache_success,
+            "message": f"Successfully extracted {len(all_json_data)} JSON entries from {len(VIETSOVPETRO_URLS)} URLs" if json_success and cache_success else "Partial success - check logs",
+            "total_json": len(all_json_data),
+            "total_backend_format": len(backend_format_results),
+            "json_data": all_json_data[:10],  # Show first 10 JSON entries
+            "backend_format_sample": backend_format_results[:3],  # Show first 3 converted entries
+            "individual_sources": individual_results,
+            "combined_filename": OUTPUT_JSON,
             "extract_time": datetime.now().isoformat(),
-            "file_saved": file_success,
-            "cache_updated": cache_success
+            "json_saved": json_success,
+            "cache_updated": cache_success,
+            "urls_processed": len(VIETSOVPETRO_URLS)
         }
     
     except Exception as e:
         return {
             "success": False, 
-            "message": f"Error during extraction: {str(e)}",
-            "total_titles": 0,
-            "total_structured": 0,
-            "titles": []
+            "message": f"Error during JSON extraction: {str(e)}",
+            "total_json": 0,
+            "total_backend_format": 0,
+            "json_data": [],
+            "sources": {}
         }
 
 @app.get("/api/data-sync-status")
 async def get_data_sync_status():
     """Get status of data synchronization between different sources"""
     try:
-        # Check file data
-        file_results = load_results_from_file()
+        # Check JSON file data
+        file_results = load_results_from_file(OUTPUT_JSON)
         file_count = len(file_results)
-        file_exists = os.path.exists(OUTPUT_TXT)
-        file_mtime = os.path.getmtime(OUTPUT_TXT) if file_exists else 0
+        file_exists = os.path.exists(OUTPUT_JSON)
+        file_mtime = os.path.getmtime(OUTPUT_JSON) if file_exists else 0
         
         # Check cached JSON data
         cached_data = load_json_data(LATEST_RESULTS_FILE)
@@ -1019,7 +1234,7 @@ async def get_data_sync_status():
                     "count": file_count,
                     "exists": file_exists,
                     "last_modified": datetime.fromtimestamp(file_mtime).isoformat() if file_mtime else "Never",
-                    "filename": OUTPUT_TXT
+                    "filename": OUTPUT_JSON
                 },
                 "cached_results": {
                     "count": cached_count,
@@ -1063,25 +1278,27 @@ async def force_data_sync():
             "errors": []
         }
         
-        # Step 1: Extract fresh data from URL
+        # Step 1: Extract fresh JSON data from multiple URLs
         try:
-            titles = fetch_titles_ab_style(VIETSOVPETRO_URL)
-            structured_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
-            results["steps"].append(f"✅ Extracted {len(titles)} titles and {len(structured_results)} structured results from URL")
+            json_data = fetch_json_ab_style()  # Fetch JSON from all URLs
+            # Clean and validate results like in get_latest_results
+            structured_results = convert_json_to_backend_format(json_data) if json_data else []
+            structured_results = clean_and_validate_results(structured_results)
+            results["steps"].append(f"✅ Extracted {len(json_data)} JSON entries and {len(structured_results)} structured results from {len(VIETSOVPETRO_URLS)} URLs")
         except Exception as e:
             results["errors"].append(f"Failed to extract from URL: {e}")
             results["success"] = False
             return results
         
-        # Step 2: Save to txt file
+        # Step 2: Save to JSON file
         try:
-            if save_titles_to_file(titles):
-                results["steps"].append(f"✅ Saved {len(titles)} titles to {OUTPUT_TXT}")
+            if save_json_tender_data(json_data, OUTPUT_JSON):
+                results["steps"].append(f"✅ Saved {len(json_data)} entries to {OUTPUT_JSON}")
             else:
-                results["errors"].append("Failed to save titles to file")
+                results["errors"].append("Failed to save JSON data to file")
                 results["success"] = False
         except Exception as e:
-            results["errors"].append(f"Error saving to file: {e}")
+            results["errors"].append(f"Error saving to JSON file: {e}")
             results["success"] = False
         
         # Step 3: Update cached results
@@ -1091,7 +1308,7 @@ async def force_data_sync():
                 "total": len(structured_results),
                 "last_updated": datetime.now().isoformat(),
                 "source": "force_sync",
-                "keywords": ["Liên doanh Việt-Nga Vietsovpetro"]
+                "keywords": monitoring_keywords
             }
             if save_json_data(fresh_data, LATEST_RESULTS_FILE):
                 results["steps"].append(f"✅ Updated cached results with {len(structured_results)} items")

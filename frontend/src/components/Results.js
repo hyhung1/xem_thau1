@@ -194,18 +194,25 @@ const Results = ({ searchKeywords }) => {
           results.map((result, index) => (
             <div key={index} className="result-item">
               <div className="result-main">
-                <div className="result-first-line">
-                  {result.source_keyword && (
-                    <div className="result-keyword-badge">
-                      <i className="fas fa-tag"></i> {result.source_keyword}
+                <div className="result-layout">
+                  <div className="result-left-section">
+                    <div className="result-code">
+                      <strong>Mã TBMT:</strong> {result.ma_tbmt || 'N/A'}
                     </div>
-                  )}
-                  <div className="result-code">
-                    <strong>Mã TBMT:</strong> {result.ma_tbmt || 'N/A'}
+                    <div className="result-content">
+                      <strong>Nội dung:</strong> {result.noi_dung || 'N/A'}
+                    </div>
                   </div>
-                </div>
-                <div className="result-content">
-                  <strong>Nội dung:</strong> {result.noi_dung || 'N/A'}
+                  <div className="result-dates-aligned">
+                    <div className="result-posted-date">
+                      <i className="fas fa-calendar-plus"></i>
+                      <span><strong>Ngày đăng tải:</strong> {result.thoi_gian_sua_tbmt || 'N/A'}</span>
+                    </div>
+                    <div className="result-closing-date">
+                      <i className="fas fa-calendar-times"></i>
+                      <span><strong>Ngày đóng thầu:</strong> {result.thoi_diem_dong_thau || 'N/A'}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
