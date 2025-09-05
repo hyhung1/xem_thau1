@@ -43,10 +43,14 @@ if not exist "frontend\node_modules" (
 )
 
 echo Starting Backend and Frontend Servers...
+echo Frontend will be available at: http://localhost:1600
+echo Backend will be available at: http://localhost:8200
+echo.
 
-:: Start frontend in the background
+:: Start frontend in the background on port 1600
 cd frontend
-start /b npm start
+echo Starting frontend on port 1600...
+start /b cmd /c "set PORT=1600 && npm run start"
 cd ..
 
 :: Wait a moment for frontend to initialize
