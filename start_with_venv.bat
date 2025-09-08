@@ -1,5 +1,5 @@
 @echo off
-title Tender Search System
+title Tender Search System - Single Terminal
 setlocal EnableDelayedExpansion
 
 echo =====================================
@@ -78,8 +78,8 @@ echo Port cleanup completed.
 
 :: Start backend first (in background) to ensure it's ready for frontend
 echo Starting backend server...
-start "Backend Server" /min cmd /c "python backend.py & pause"
-echo Backend server started in separate window...
+start /B python backend.py
+echo Backend server started in background...
 echo Waiting for backend to initialize...
 timeout /t 8 /nobreak >nul
 echo Backend should be ready now.
@@ -87,9 +87,9 @@ echo Backend should be ready now.
 :: Now start frontend
 echo Starting frontend server...
 cd frontend
-start "Frontend Server" /min cmd /c "npm start & pause"
+start /B npm start
 cd ..
-echo Frontend server started in separate window...
+echo Frontend server started in background...
 echo Waiting for frontend to initialize...
 timeout /t 12 /nobreak >nul
 echo Frontend should be ready now.
@@ -111,9 +111,8 @@ start http://localhost:1600
 echo ✅ Browser opened to http://localhost:1600
 
 echo.
-echo Both servers are running in separate windows.
-echo Close those windows to stop the servers.
-echo.
+echo Both servers are running in the background.
+echo This terminal will remain open for monitoring.
 echo Press any key to stop all servers and exit...
 pause >nul
 

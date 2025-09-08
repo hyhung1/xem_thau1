@@ -76,7 +76,7 @@ def generate_vietsovpetro_urls():
     return {
         "electronics_telecom": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2Cli%C3%AAn+l%E1%BA%A1c%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2Ctelecom&sfrom=03%2F09%2F2025&sto={current_date_encoded}{base_params}",
         "security_systems": f"https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire&sfrom=01%2F08%2F2025&sto={current_date_encoded}{base_params}",
-        "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom=05%2F09%2F2025&sto={current_date_encoded}{base_params}"
+        "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom={current_date_encoded}&sto={current_date_encoded}{base_params}"
     }
 
 # Dynamic URLs that auto-update end dates based on current date
