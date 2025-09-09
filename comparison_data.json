@@ -73,12 +73,34 @@
       "source_keyword": "JSON (security_systems)"
     }
   ],
-  "last_check_time": "2025-09-08T19:04:15.549565",
+  "last_check_time": "2025-09-09T19:46:36.773180",
   "change_alerts": [
     {
-      "timestamp": "2025-09-08T17:59:23.416837",
+      "timestamp": "2025-09-09T15:32:22.636044",
       "changes": {
-        "added": [
+        "added": [],
+        "removed": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "modified": [],
+        "unchanged": [
           {
             "ma_tbmt": "IB2500384795-00",
             "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
@@ -87,11 +109,7 @@
             "thoi_diem_dong_thau": "08:00 16/09/2025",
             "thoi_gian_sua_tbmt": "17:29 08/09/2025",
             "source_keyword": "JSON (electronics_telecom)"
-          }
-        ],
-        "removed": [],
-        "modified": [],
-        "unchanged": [
+          },
           {
             "ma_tbmt": "IB2500378796-00",
             "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
@@ -136,7 +154,268 @@
             "thoi_diem_dong_thau": "09:00 18/09/2025",
             "thoi_gian_sua_tbmt": "08:55 03/09/2025",
             "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "total_new": 6,
+        "total_old": 8,
+        "has_changes": true,
+        "summary": {
+          "added_count": 0,
+          "removed_count": 2,
+          "modified_count": 0,
+          "unchanged_count": 6
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:33:05.165422",
+      "changes": {
+        "added": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
           },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "removed": [],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "total_new": 8,
+        "total_old": 6,
+        "has_changes": true,
+        "summary": {
+          "added_count": 2,
+          "removed_count": 0,
+          "modified_count": 0,
+          "unchanged_count": 6
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:34:57.917067",
+      "changes": {
+        "added": [],
+        "removed": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "total_new": 2,
+        "total_old": 8,
+        "has_changes": true,
+        "summary": {
+          "added_count": 0,
+          "removed_count": 6,
+          "modified_count": 0,
+          "unchanged_count": 2
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:36:07.479477",
+      "changes": {
+        "added": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "removed": [],
+        "modified": [],
+        "unchanged": [
           {
             "ma_tbmt": "IB2500331853-02",
             "noi_dung": "Fire & Gas Devices",
@@ -157,13 +436,571 @@
           }
         ],
         "total_new": 8,
-        "total_old": 7,
+        "total_old": 2,
         "has_changes": true,
         "summary": {
-          "added_count": 1,
+          "added_count": 6,
           "removed_count": 0,
           "modified_count": 0,
-          "unchanged_count": 7
+          "unchanged_count": 2
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:45:24.102520",
+      "changes": {
+        "added": [],
+        "removed": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "total_new": 2,
+        "total_old": 8,
+        "has_changes": true,
+        "summary": {
+          "added_count": 0,
+          "removed_count": 6,
+          "modified_count": 0,
+          "unchanged_count": 2
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:46:09.450041",
+      "changes": {
+        "added": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "removed": [],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "total_new": 8,
+        "total_old": 2,
+        "has_changes": true,
+        "summary": {
+          "added_count": 6,
+          "removed_count": 0,
+          "modified_count": 0,
+          "unchanged_count": 2
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:54:50.193717",
+      "changes": {
+        "added": [],
+        "removed": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "total_new": 2,
+        "total_old": 8,
+        "has_changes": true,
+        "summary": {
+          "added_count": 0,
+          "removed_count": 6,
+          "modified_count": 0,
+          "unchanged_count": 2
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T15:55:36.413302",
+      "changes": {
+        "added": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "removed": [],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "total_new": 8,
+        "total_old": 2,
+        "has_changes": true,
+        "summary": {
+          "added_count": 6,
+          "removed_count": 0,
+          "modified_count": 0,
+          "unchanged_count": 2
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T16:52:19.640495",
+      "changes": {
+        "added": [],
+        "removed": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "total_new": 6,
+        "total_old": 8,
+        "has_changes": true,
+        "summary": {
+          "added_count": 0,
+          "removed_count": 2,
+          "modified_count": 0,
+          "unchanged_count": 6
+        }
+      },
+      "alert_type": "results_changed"
+    },
+    {
+      "timestamp": "2025-09-09T16:53:01.609180",
+      "changes": {
+        "added": [
+          {
+            "ma_tbmt": "IB2500331853-02",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "15:49 18/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          },
+          {
+            "ma_tbmt": "IB2500331853-01",
+            "noi_dung": "Fire & Gas Devices",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "15:00 21/08/2025",
+            "thoi_gian_sua_tbmt": "09:08 11/08/2025",
+            "source_keyword": "JSON (security_systems)"
+          }
+        ],
+        "removed": [],
+        "modified": [],
+        "unchanged": [
+          {
+            "ma_tbmt": "IB2500384795-00",
+            "noi_dung": "Thuê UPS (bao gồm ắc quy) tạm thời cho giàn KNT-KTN - Dự án xây dựng phát triển mỏ Kình Ngư Trắng - Kình Ngư Trắng Nam, Lô 09-2/09",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "08:00 16/09/2025",
+            "thoi_gian_sua_tbmt": "17:29 08/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500378796-00",
+            "noi_dung": "Cung cấp Vật tư chính Closed Drain & Vent Ko Drum và Pig Launcher/Receiver (BK-TNHA & RONG DOI) -DVN-VT-3168/25-XL-TTH -TRUNGLQ.TM",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 23/09/2025",
+            "thoi_gian_sua_tbmt": "11:26 05/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500330944-02",
+            "noi_dung": "DVN-VT-2748/25-XL-DA-TTH _Manual valves - Rong Doi modification",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "10:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "17:53 04/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500374974-00",
+            "noi_dung": "DVN-VT-2975/25-XL-DA-TTH. Diesel Filter BK-TNHA",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 15/09/2025",
+            "thoi_gian_sua_tbmt": "23:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372843-00",
+            "noi_dung": "Công cụ, dụng cụ phục vụ bảo dưỡng và sửa chữa thiết bị thông tin liên lạc trên giàn FPSO “Armada TGT1”",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "09:37 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          },
+          {
+            "ma_tbmt": "IB2500372732-00",
+            "noi_dung": "(DVN-VT-3136/25-XL-DA-TTH-THAONTP.TM) Piping & E&I & Mechanical support – TNHA - Dự án:: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+            "chu_dau_tu": "Vietsovpetro",
+            "thoi_diem_dong_thau": "09:00 18/09/2025",
+            "thoi_gian_sua_tbmt": "08:55 03/09/2025",
+            "source_keyword": "JSON (electronics_telecom)"
+          }
+        ],
+        "total_new": 8,
+        "total_old": 6,
+        "has_changes": true,
+        "summary": {
+          "added_count": 2,
+          "removed_count": 0,
+          "modified_count": 0,
+          "unchanged_count": 6
         }
       },
       "alert_type": "results_changed"

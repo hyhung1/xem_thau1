@@ -1166,15 +1166,28 @@ async def get_source_results(source_name: str):
             raise HTTPException(status_code=404, detail=f"Source '{source_name}' not found")
         
         source_url = current_urls[source_name]
-        
-        # Get fresh data from this source
-        json_data = scrape_to_json_ab_style(source_url)
-        backend_format = convert_json_to_backend_format(json_data) if json_data else []
-        
-        # Also check file data
         source_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
-        file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
-        file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+        
+        # For vietsovpetro_direct, prioritize file data since it contains more complete results
+        # For other sources, get fresh data from URL and also check file data
+        if source_name == "vietsovpetro_direct":
+            # Use file data as primary source for vietsovpetro_direct
+            file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
+            file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+            
+            # Use file data for live_results to ensure all items are displayed
+            backend_format = file_backend_format.copy()
+            json_data = file_data.copy()
+            
+            print(f"📁 Using file data for {source_name}: {len(file_data)} items from {source_file}")
+        else:
+            # Get fresh data from this source for other sources
+            json_data = scrape_to_json_ab_style(source_url)
+            backend_format = convert_json_to_backend_format(json_data) if json_data else []
+            
+            # Also check file data
+            file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
+            file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
         
         return {
             "source": source_name,
