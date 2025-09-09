@@ -79,10 +79,42 @@ def generate_vietsovpetro_urls():
         "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom={current_date_encoded}&sto={current_date_encoded}{base_params}"
     }
 
+def save_urls_to_file(urls: Dict[str, str], filename: str = None) -> bool:
+    """Save generated URLs to a text file with timestamps"""
+    try:
+        if filename is None:
+            filename = GENERATED_URLS_FILE
+            
+        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        current_date_readable = get_current_date_for_url().replace('%2F', '/')
+        
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(f"# Generated URLs for Tender Search\n")
+            f.write(f"# Generated at: {current_time}\n")
+            f.write(f"# Current end date: {current_date_readable}\n")
+            f.write(f"# Total URLs: {len(urls)}\n")
+            f.write("=" * 80 + "\n\n")
+            
+            for source_name, url in urls.items():
+                f.write(f"# Source: {source_name.replace('_', ' ').title()}\n")
+                f.write(f"{url}\n\n")
+            
+            f.write("=" * 80 + "\n")
+            f.write(f"# End of file - Generated at {current_time}\n")
+        
+        print(f"✅ URLs saved to {filename}")
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error saving URLs to {filename}: {e}")
+        return False
+
 # Dynamic URLs that auto-update end dates based on current date
 def get_vietsovpetro_urls():
     """Get current URLs with up-to-date end dates"""
-    return generate_vietsovpetro_urls()
+    urls = generate_vietsovpetro_urls()
+    save_urls_to_file(urls)  # Save URLs to text file
+    return urls
 
 # Output files for tender data from multiple URLs - JSON format only
 OUTPUT_FILES = {
@@ -91,6 +123,9 @@ OUTPUT_FILES = {
     "vietsovpetro_direct": "moi_thau_ab.json",           # Direct Vietsovpetro search
     "combined": "vietsovpetro_tbmt_combined.json"
 }
+
+# Additional output files
+GENERATED_URLS_FILE = "generated_urls.txt"  # File to store generated URLs with timestamps
 OUTPUT_JSON = OUTPUT_FILES["combined"]  # Main JSON output file
 
 # Headers to avoid being blocked
@@ -897,6 +932,7 @@ async def root():
             "/api/monitoring/alerts": "Get change alerts",
             "/api/extract-json": "Manually extract tender data (ab3.py/ab33.py JSON style)",
             "/api/date-range": "Get current dynamic date range used in URLs",
+            "/api/generate-urls": "Generate and save current URLs to text file",
             "/api/data-sync-status": "Check synchronization status between data sources",
             "/api/force-sync": "Force synchronization of all data sources"
         },
@@ -1454,6 +1490,35 @@ async def get_data_sync_status():
             "error": str(e),
             "sources": {},
             "recommendations": {}
+        }
+
+@app.get("/api/generate-urls")
+async def generate_urls_endpoint():
+    """Generate and save current URLs to text file"""
+    try:
+        # Generate fresh URLs
+        urls = generate_vietsovpetro_urls()
+        
+        # Save to text file
+        filename = GENERATED_URLS_FILE
+        success = save_urls_to_file(urls, filename)
+        
+        return {
+            "success": success,
+            "message": f"URLs generated and saved to {filename}" if success else "Failed to save URLs",
+            "urls": urls,
+            "filename": filename,
+            "current_date": get_current_date_for_url().replace('%2F', '/'),
+            "total_urls": len(urls),
+            "generated_at": datetime.now().isoformat()
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "urls": {},
+            "filename": "N/A"
         }
 
 @app.post("/api/force-sync")
