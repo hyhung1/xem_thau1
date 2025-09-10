@@ -151,7 +151,7 @@ monitoring_keywords = [
     "truyền dẫn",
     "fire"
 ]
-MONITORING_INTERVAL = 30  # Check every 5 minutes (300 seconds)
+MONITORING_INTERVAL = 20  # Check every 20 seconds for better auto-sync
 
 # Persistent storage files
 COMPARISON_DATA_FILE = "comparison_data.json"
@@ -777,8 +777,8 @@ async def monitor_results():
         try:
             print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with JSON extraction from multiple URLs...")
             
-            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic (exclude vietsovpetro_direct for combined view)
-            all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])  # Fetch JSON data for combined view only
+            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic (exclude vietsovpetro_direct to prevent contamination)
+            all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])  # Fetch JSON data excluding VSP to prevent Filter Keywords contamination
             
             # Save JSON format (main approach)
             if all_json_data:
@@ -808,10 +808,19 @@ async def monitor_results():
             # Step 2: Get structured results - use JSON data if available, fallback to search
             current_results = []
             
-            # First try to use the fresh JSON data we just extracted
+            # First try to use the fresh JSON data we just extracted (with VSP filtering)
             if all_json_data:
                 current_results = convert_json_to_backend_format(all_json_data)
-                print(f"✅ Using fresh JSON data with {len(current_results)} entries for comparison")
+                
+                # CRITICAL: Also remove VSP overlaps in monitoring to keep cache clean
+                vsp_file_data = load_json_tender_data("moi_thau_ab.json") if os.path.exists("moi_thau_ab.json") else []
+                vsp_codes = {item.get("ma_tbmt") for item in vsp_file_data if item.get("ma_tbmt")}
+                
+                # Filter out overlapping items from monitoring cache
+                filtered_current_results = [r for r in current_results if r.get("ma_tbmt") not in vsp_codes]
+                current_results = filtered_current_results
+                
+                print(f"✅ Using fresh JSON data with {len(current_results)} entries (VSP overlaps removed from cache)")
             else:
                 # Fallback to structured search results
                 for keyword in monitoring_keywords:
@@ -980,7 +989,7 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
     all_results = []
     data_source = "unknown"
     
-    # Priority 1: Use fresh monitoring data if available and recent (within last 5 minutes)
+    # Priority 1: Use fresh monitoring data if available and recent (within last 30 seconds for auto-sync)
     if not force_fresh:
         latest_data = load_json_data(LATEST_RESULTS_FILE)
         if latest_data.get("results") and latest_data.get("last_updated"):
@@ -988,12 +997,12 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
                 last_updated = datetime.fromisoformat(latest_data["last_updated"])
                 time_diff = (datetime.now() - last_updated).total_seconds()
                 
-                if time_diff < 300:  # Less than 5 minutes old
+                if time_diff < 30:  # Less than 30 seconds old for seamless auto-sync
                     all_results = latest_data["results"]
-                    data_source = f"cached_monitoring (fresh {int(time_diff)}s ago)"
-                    print(f"📊 Using fresh cached monitoring data ({int(time_diff)}s old)")
+                    data_source = f"cached_monitoring (auto-sync fresh {int(time_diff)}s ago)"
+                    print(f"📊 Using fresh cached monitoring data for auto-sync ({int(time_diff)}s old)")
                 else:
-                    print(f"⚠️ Cached data too old ({int(time_diff)}s), fetching fresh data")
+                    print(f"⚠️ Cached data stale ({int(time_diff)}s), fetching fresh data for auto-sync")
             except Exception as e:
                 print(f"Error parsing cached data timestamp: {e}")
     
@@ -1005,19 +1014,44 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
-            # For Vietsovpetro, get fresh data from combined URLs only (exclude vietsovpetro_direct for combined view)
+            # For Filter Keywords: ONLY get combined data (security_systems + electronics_telecom)
+            # EXCLUDE vietsovpetro_direct to prevent VSP contamination
             combined_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])
             if combined_json_data:
                 combined_results = convert_json_to_backend_format(combined_json_data)
-                all_results.extend(combined_results)
-                data_source = f"fresh_combined_url_scraping (2 sources: security_systems + electronics_telecom)"
+                
+                # CRITICAL: Remove any items that are also in VSP to ensure complete separation
+                vsp_file_data = load_json_tender_data("moi_thau_ab.json") if os.path.exists("moi_thau_ab.json") else []
+                vsp_codes = {item.get("ma_tbmt") for item in vsp_file_data if item.get("ma_tbmt")}
+                
+                # Filter out overlapping items with debug logging
+                print(f"🔍 Debug: VSP codes to exclude: {vsp_codes}")
+                filtered_results = []
+                removed_items = []
+                
+                for r in combined_results:
+                    if r.get("ma_tbmt") in vsp_codes:
+                        removed_items.append(r.get("ma_tbmt"))
+                        print(f"🚫 Removing overlapping item: {r.get('ma_tbmt')}")
+                    else:
+                        filtered_results.append(r)
+                
+                all_results.extend(filtered_results)
+                
+                removed_count = len(combined_results) - len(filtered_results)
+                data_source = f"filter_keywords_only (security_systems + electronics_telecom, {removed_count} VSP items removed: {removed_items})"
+                print(f"📊 Filter Keywords: {len(filtered_results)} items (removed {removed_count} VSP duplicates: {removed_items})")
             else:
-                # Fallback to search_tenders for specific keywords
-                keyword_results = search_tenders("Liên doanh Việt-Nga Vietsovpetro")
-                all_results.extend(keyword_results)
-                data_source = "fresh_keyword_search"
+                # Fallback to search_tenders for specific keywords (still no VSP)
+                for keyword in search_keywords:
+                    if keyword.lower() in vietsovpetro_keywords:
+                        # Skip VSP keywords to prevent contamination
+                        continue
+                    keyword_results = search_tenders(keyword)
+                    all_results.extend(keyword_results[:3])
+                data_source = "filter_keywords_fallback (no VSP)"
             
-            # Add other keywords if requested
+            # Add other keywords if requested (non-VSP keywords only)
             for keyword in search_keywords:
                 if keyword.lower() not in vietsovpetro_keywords:
                     keyword_results = search_tenders(keyword)
@@ -1168,8 +1202,7 @@ async def get_source_results(source_name: str):
         source_url = current_urls[source_name]
         source_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
         
-        # For vietsovpetro_direct, prioritize file data since it contains more complete results
-        # For other sources, get fresh data from URL and also check file data
+        # For vietsovpetro_direct, use file data only - NO cross-contamination with Filter Keywords
         if source_name == "vietsovpetro_direct":
             # Use file data as primary source for vietsovpetro_direct
             file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
@@ -1179,7 +1212,8 @@ async def get_source_results(source_name: str):
             backend_format = file_backend_format.copy()
             json_data = file_data.copy()
             
-            print(f"📁 Using file data for {source_name}: {len(file_data)} items from {source_file}")
+            print(f"📁 VSP tab using separate data: {len(file_data)} items from {source_file}")
+            # NO cache contamination - VSP data stays separate from Filter Keywords
         else:
             # Get fresh data from this source for other sources
             json_data = scrape_to_json_ab_style(source_url)

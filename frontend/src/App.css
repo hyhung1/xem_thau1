@@ -318,6 +318,11 @@ body {
   animation: spin 1s linear infinite;
 }
 
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.2); }
+}
+
 .user-list {
   background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
   padding: 8px 2px;
@@ -425,6 +430,7 @@ body {
   margin: 10px 15px 0 15px;
   gap: 2px;
 }
+
 
 .tab-button {
   background: #f8f9fa;

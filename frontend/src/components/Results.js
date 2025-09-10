@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 const Results = ({ searchKeywords }) => {
   const [results, setResults] = useState([]);
@@ -9,10 +9,27 @@ const Results = ({ searchKeywords }) => {
   const [message, setMessage] = useState('');
   const [lastAlertCheck, setLastAlertCheck] = useState(0);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [silentSyncing, setSilentSyncing] = useState(false);
+  
+  // Use refs to avoid dependency issues in useEffect
+  const resultsRef = useRef(results);
+  const vspResultsRef = useRef(vietsovpetroDirectResults);
+  
+  // Keep refs updated
+  useEffect(() => {
+    resultsRef.current = results;
+    vspResultsRef.current = vietsovpetroDirectResults;
+  }, [results, vietsovpetroDirectResults]);
 
-  const showMessage = (text, type = 'info') => {
+  const showMessage = (text, type = 'info', silent = false) => {
+    // Silent mode for automatic updates - no user interruption
+    if (silent) {
+      console.log(`Silent: ${text}`);
+      return;
+    }
+    
     setMessage({ text, type });
-    setTimeout(() => setMessage(''), 5000);
+    setTimeout(() => setMessage(''), 4000); // Shorter timeout for smoother UX
   };
 
   const formatLastUpdated = (date) => {
@@ -35,14 +52,17 @@ const Results = ({ searchKeywords }) => {
     return `${day}/${month}/${year} ${formattedHours}:${minutes}:${seconds} ${ampm}`;
   };
 
-  const performSearch = useCallback(async () => {
+  const performSearch = useCallback(async (silent = false) => {
     if (!searchKeywords || searchKeywords.length === 0) {
-      showMessage('Please add keywords first', 'warning');
+      if (!silent) showMessage('Please add keywords first', 'warning');
       return;
     }
 
-    setLoading(true);
-    showMessage('Searching...', 'info');
+    // Only show loading for explicit user actions, not silent updates
+    if (!silent) {
+      setLoading(true);
+      showMessage('Searching...', 'info');
+    }
     
     try {
       const keywordsParam = searchKeywords.join(',');
@@ -58,23 +78,27 @@ const Results = ({ searchKeywords }) => {
       setResults(newResults);
       setLastUpdated(new Date());
       
-      if (newResults.length > 0) {
-        showMessage(`Found ${newResults.length} results`, 'success');
-      } else {
-        showMessage('No results found', 'info');
+      // Silent updates don't show messages
+      if (!silent) {
+        if (newResults.length > 0) {
+          showMessage(`Found ${newResults.length} results`, 'success');
+        } else {
+          showMessage('No results found', 'info');
+        }
       }
       
     } catch (error) {
       console.error('Search error:', error);
       setResults([]);
-      showMessage('Search failed. Please try again.', 'error');
+      if (!silent) showMessage('Search failed. Please try again.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [searchKeywords]);
 
-  const fetchVietsovpetroDirectResults = useCallback(async () => {
-    setVietsovpetroLoading(true);
+  const fetchVietsovpetroDirectResults = useCallback(async (silent = false) => {
+    // Only show loading for explicit user actions, not silent updates
+    if (!silent) setVietsovpetroLoading(true);
     
     try {
       const response = await fetch('/api/source/vietsovpetro_direct');
@@ -89,99 +113,128 @@ const Results = ({ searchKeywords }) => {
       setVietsovpetroDirectResults(newResults);
       setLastUpdated(new Date());
       
-      console.log(`Fetched ${newResults.length} Vietsovpetro Direct results`);
+      // Silent mode only logs to console
+      if (silent) {
+        console.log(`Silent fetch: ${newResults.length} VSP results`);
+      } else {
+        console.log(`Fetched ${newResults.length} Vietsovpetro Direct results`);
+      }
       
     } catch (error) {
       console.error('Vietsovpetro Direct fetch error:', error);
       setVietsovpetroDirectResults([]);
     } finally {
-      setVietsovpetroLoading(false);
+      if (!silent) setVietsovpetroLoading(false);
     }
   }, []);
 
-  // Check for backend changes (minimal polling - only when necessary)
-  const checkForBackendChanges = useCallback(async () => {
-    try {
-      const response = await fetch('/api/monitoring/status');
-      const data = await response.json();
-      
-      // Update timestamp every time we check (shows system is actively monitoring)
-      setLastUpdated(new Date());
-      
-      // Only proceed if monitoring is active and there are new alerts
-      if (!data.monitoring_active || data.total_alerts <= lastAlertCheck) {
-        console.log(`[${new Date().toLocaleTimeString()}] Checked for updates - no new changes`);
-        return;
-      }
-      
-      // Get only the latest alerts to minimize data transfer
-      const alertsResponse = await fetch('/api/monitoring/alerts');
-      const alertsData = await alertsResponse.json();
-      
-      const recentAlerts = alertsData.alerts || [];
-      
-      // Find new alerts since last check
-      const newAlerts = recentAlerts.slice(lastAlertCheck);
-      
-      // Only refresh if there are actual result changes (not just monitoring errors)
-      const resultChangeAlerts = newAlerts.filter(alert => 
-        alert.alert_type === 'results_changed' && 
-        alert.changes && 
-        alert.changes.has_changes === true
-      );
-      
-      if (resultChangeAlerts.length > 0 && searchKeywords && searchKeywords.length > 0) {
-        // Calculate total changes
-        const totalAdded = resultChangeAlerts.reduce((sum, alert) => 
-          sum + (alert.changes?.added?.length || 0), 0
-        );
-        const totalRemoved = resultChangeAlerts.reduce((sum, alert) => 
-          sum + (alert.changes?.removed?.length || 0), 0
-        );
-        
-        console.log(`Backend detected ${totalAdded} new and ${totalRemoved} removed results, refreshing...`);
-        
-        if (totalAdded > 0 && totalRemoved > 0) {
-          showMessage(`${totalAdded} new results added, ${totalRemoved} removed`, 'success');
-        } else if (totalAdded > 0) {
-          showMessage(`${totalAdded} new results found`, 'success');
-        } else if (totalRemoved > 0) {
-          showMessage(`${totalRemoved} results removed`, 'warning');
-        }
-        
-        // Refresh results only when there are actual changes
-        await performSearch();
-        // Note: performSearch() already updates setLastUpdated, so no need to set it again here
-      }
-      
-      setLastAlertCheck(data.total_alerts);
-    } catch (error) {
-      console.error('Error checking for backend changes:', error);
-      // Still update timestamp even on error to show system is trying
-      setLastUpdated(new Date());
-    }
-  }, [lastAlertCheck, searchKeywords, performSearch]);
+  // Removed complex callback chains that were causing loops
+  // Auto-sync is now handled directly in the useEffect interval
 
-  // Load initial results when component mounts with keywords
+  // Smooth initial load - no disruptive loading states
   useEffect(() => {
     if (searchKeywords && searchKeywords.length > 0) {
-      performSearch();
-      fetchVietsovpetroDirectResults();
+      console.log('🔄 Smooth initial load with keywords:', searchKeywords);
+      
+      // Load both tabs silently in background
+      const silentInitialLoad = async () => {
+        try {
+          const [filterResponse, vspResponse] = await Promise.all([
+            fetch('/api/latest-results'),
+            fetch('/api/source/vietsovpetro_direct')
+          ]);
+          
+          if (filterResponse.ok) {
+            const filterData = await filterResponse.json();
+            setResults(filterData.results || []);
+          }
+          
+          if (vspResponse.ok) {
+            const vspData = await vspResponse.json();
+            setVietsovpetroDirectResults(vspData.live_results || []);
+          }
+          
+          setLastUpdated(new Date());
+        } catch (error) {
+          console.warn('Initial silent load failed, falling back to visible load');
+          // Fallback to original method if silent fails
+          performSearch();
+          fetchVietsovpetroDirectResults();
+        }
+      };
+      
+      silentInitialLoad();
     }
-  }, [searchKeywords, performSearch, fetchVietsovpetroDirectResults]);
+  }, [searchKeywords]);
 
-  // Set up minimal polling to check for backend changes
+  // Silent background synchronization with smooth updates
   useEffect(() => {
     if (!searchKeywords || searchKeywords.length === 0) return;
 
-    // Check for changes every 15 seconds (more frequent monitoring)
-    // This allows faster detection of backend changes
-    const interval = setInterval(() => {
-      checkForBackendChanges();
+    // Store current data snapshots for comparison using refs
+    let lastFilterHash = JSON.stringify(resultsRef.current.map(r => r.ma_tbmt).sort());
+    let lastVspHash = JSON.stringify(vspResultsRef.current.map(r => r.ma_tbmt).sort());
+
+    // Silent check every 15 seconds - completely seamless  
+    const silentSyncInterval = setInterval(async () => {
+      // Skip if user is actively viewing (avoid interrupting UX)
+      if (loading || vietsovpetroLoading) return;
+
+      try {
+        // Subtle indicator (very brief, non-disruptive)
+        setSilentSyncing(true);
+        
+        // Silent fetch - no loading states shown
+        const [filterResponse, vspResponse] = await Promise.all([
+          fetch('/api/latest-results'),
+          fetch('/api/source/vietsovpetro_direct')
+        ]);
+        
+        if (filterResponse.ok && vspResponse.ok) {
+          const filterData = await filterResponse.json();
+          const vspData = await vspResponse.json();
+          
+          const newFilterResults = filterData.results || [];
+          const newVspResults = vspData.live_results || [];
+          
+          // Calculate data hashes for comparison
+          const newFilterHash = JSON.stringify(newFilterResults.map(r => r.ma_tbmt).sort());
+          const newVspHash = JSON.stringify(newVspResults.map(r => r.ma_tbmt).sort());
+          
+          // Silent update only if data actually changed
+          let hasChanges = false;
+          
+          if (newFilterHash !== lastFilterHash) {
+            setResults(newFilterResults);
+            lastFilterHash = newFilterHash;
+            hasChanges = true;
+          }
+          
+          if (newVspHash !== lastVspHash) {
+            setVietsovpetroDirectResults(newVspResults);
+            lastVspHash = newVspHash;
+            hasChanges = true;
+          }
+          
+          // Silent timestamp update (no visual notification)
+          if (hasChanges) {
+            setLastUpdated(new Date());
+            console.log(`✨ Silent update: Filter(${newFilterResults.length}) VSP(${newVspResults.length})`);
+          }
+        }
+      } catch (error) {
+        // Silent error handling - no user interruption
+        console.warn('Silent sync check failed:', error.message);
+      } finally {
+        // Clear subtle indicator quickly
+        setTimeout(() => setSilentSyncing(false), 300);
+      }
     }, 15000);
 
-    return () => clearInterval(interval);
-  }, [searchKeywords, checkForBackendChanges]);
+    return () => {
+      clearInterval(silentSyncInterval);
+    };
+  }, [searchKeywords, loading, vietsovpetroLoading]); // Include loading states for skip logic
 
   // No need to update timestamp display since we're showing absolute time
 
@@ -243,9 +296,22 @@ const Results = ({ searchKeywords }) => {
             position: 'absolute',
             right: '15px',
             top: '50%',
-            transform: 'translateY(-50%)'
+            transform: 'translateY(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
           }}>
             <strong>Last checked:</strong> {formatLastUpdated(lastUpdated)}
+            {silentSyncing && (
+              <div style={{
+                width: '8px',
+                height: '8px',
+                backgroundColor: '#28a745',
+                borderRadius: '50%',
+                opacity: 0.7,
+                animation: 'pulse 1s ease-in-out infinite'
+              }}></div>
+            )}
           </div>
         )}
       </div>
