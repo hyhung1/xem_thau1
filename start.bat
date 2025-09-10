@@ -1,8 +1,10 @@
 @echo off
 title Tender Search System
+color 0A
 
 echo =====================================
 echo    TENDER SEARCH SYSTEM
+echo    Auto-Launch Edition
 echo =====================================
 echo.
 
@@ -46,6 +48,8 @@ echo Starting Backend and Frontend Servers...
 echo Frontend will be available at: http://localhost:1600
 echo Backend will be available at: http://localhost:8200
 echo.
+echo The web browser will open automatically in a few seconds...
+echo.
 
 :: Start frontend in the background on port 1600
 cd frontend
@@ -55,6 +59,13 @@ cd ..
 
 :: Wait a moment for frontend to initialize
 timeout /t 5 /nobreak >nul
+
+:: Auto-open the web browser
+echo Opening web browser...
+timeout /t 3 /nobreak >nul
+start "" "http://localhost:1600"
+echo Browser launched at http://localhost:1600
+echo.
 
 :: Start backend in the current window
 echo Starting backend server in the main window...
