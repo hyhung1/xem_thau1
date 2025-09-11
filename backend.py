@@ -46,8 +46,11 @@ async def startup_event():
         print("📝 No previous comparison data found, starting fresh")
     
     print("🔄 Starting automatic monitoring system...")
-    start_monitoring()
-    print("✅ Monitoring system started automatically")
+    result = await start_monitoring_async()
+    if result["status"] == "started":
+        print("✅ Monitoring system started automatically")
+    else:
+        print(f"⚠️ Monitoring system status: {result['status']}")
 
 @app.on_event("shutdown")
 async def shutdown_event():
@@ -55,8 +58,11 @@ async def shutdown_event():
     print("🛑 Server shutting down...")
     if monitoring_active:
         print("🔄 Stopping monitoring system...")
-        stop_monitoring()
-        print("✅ Monitoring system stopped")
+        result = stop_monitoring()
+        if result["status"] == "stopped":
+            print("✅ Monitoring system stopped")
+        else:
+            print(f"⚠️ Monitoring stop status: {result['status']}")
 
 # Base URL for search  
 BASE_URL = "https://dauthau.asia/thongbao/moithau/"
@@ -72,10 +78,11 @@ def generate_vietsovpetro_urls():
     
     base_params = f"&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1"
     
-    # Order matters for combined results - electronics_telecom first, then security_systems
+    # Order matters for combined results - electronics_telecom first, then platform, then ip_phone
     return {
-        "electronics_telecom": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2Cli%C3%AAn+l%E1%BA%A1c%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2Ctelecom&sfrom=03%2F09%2F2025&sto={current_date_encoded}{base_params}",
-        "security_systems": f"https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire&sfrom=01%2F08%2F2025&sto={current_date_encoded}{base_params}",
+        "electronics_telecom": f"https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire%2Cb%C3%A1o+ch%C3%A1y&sfrom=18%2F08%2F2025&sto={current_date_encoded}{base_params}",
+        "platform": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2CTNHA%2CKNTN%2CKNT&sfrom=05%2F09%2F2025&sto={current_date_encoded}{base_params}",
+        "ip_phone": f"https://dauthau.asia/thongbao/moithau/?q=%C4%91i%E1%BB%87n+tho%E1%BA%A1i&sfrom=15%2F08%2F2025&sto={current_date_encoded}{base_params}",
         "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom={current_date_encoded}&sto={current_date_encoded}{base_params}"
     }
 
@@ -118,14 +125,15 @@ def get_vietsovpetro_urls():
 
 # Output files for tender data from multiple URLs - JSON format only
 OUTPUT_FILES = {
-    "security_systems": "vietsovpetro_tbmt_hh.json",     # ab3.py style (security/fire systems)
-    "electronics_telecom": "vietsovpetro_tbmt_hh2.json", # ab33.py style (electronics/telecom)
-    "vietsovpetro_direct": "moi_thau_ab.json",           # Direct Vietsovpetro search
-    "combined": "vietsovpetro_tbmt_combined.json"
+    "platform": "data/platform_data.json",                   # Platform (formerly security/fire systems)
+    "electronics_telecom": "data/telecom_data.json",         # Electronics/telecom  
+    "ip_phone": "data/ip_phone_data.json",                   # IP Phone/telecom systems
+    "vietsovpetro_direct": "data/vsp_daily_data.json",       # Direct Vietsovpetro search
+    "combined": "data/combined_data.json"
 }
 
 # Additional output files
-GENERATED_URLS_FILE = "generated_urls.txt"  # File to store generated URLs with timestamps
+GENERATED_URLS_FILE = "data/generated_urls.txt"  # File to store generated URLs with timestamps
 OUTPUT_JSON = OUTPUT_FILES["combined"]  # Main JSON output file
 
 # Headers to avoid being blocked
@@ -142,20 +150,17 @@ change_alerts = []
 last_check_time = None
 monitoring_keywords = [
     "Liên doanh Việt-Nga Vietsovpetro",
-    "Kình Ngư Trắng Nam",
-    "liên lạc", 
-    "Thiên Nga Hải Âu",
-    "telecom",
-    "CCTV",
-    "Radio",
-    "truyền dẫn",
-    "fire"
+    "Kình Ngư Trắng Nam", "KNT", "KNTN",
+    "Thiên Nga Hải Âu", "TNHA", 
+    "liên lạc", "telecom", "điện thoại",
+    "CCTV", "Radio", "truyền dẫn",
+    "fire", "báo cháy"
 ]
 MONITORING_INTERVAL = 20  # Check every 20 seconds for better auto-sync
 
 # Persistent storage files
-COMPARISON_DATA_FILE = "comparison_data.json"
-LATEST_RESULTS_FILE = "latest_results.json"
+COMPARISON_DATA_FILE = "data/comparison_data.json"
+LATEST_RESULTS_FILE = "data/latest_results.json"
 
 def clean_text(s: str) -> str:
     """Clean and normalize text"""
@@ -417,6 +422,44 @@ def validate_tender_item(item: dict) -> bool:
         
     except Exception:
         return False
+
+def _parse_posted_datetime(text: str) -> datetime:
+    """Parse Vietnamese date/time like 'DD/MM/YYYY' or 'DD/MM/YYYY HH:MM'.
+
+    Returns datetime.min if parsing fails so that missing/invalid dates
+    naturally sort to the bottom when sorting descending.
+    """
+    try:
+        if not isinstance(text, str):
+            return datetime.min
+        # Extract date
+        m_date = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", text)
+        if not m_date:
+            return datetime.min
+        day = int(m_date.group(1))
+        month = int(m_date.group(2))
+        year = int(m_date.group(3))
+        # Extract optional time
+        m_time = re.search(r"(\d{1,2}):(\d{2})", text)
+        hour = int(m_time.group(1)) if m_time else 0
+        minute = int(m_time.group(2)) if m_time else 0
+        return datetime(year, month, day, hour, minute)
+    except Exception:
+        return datetime.min
+
+def _sort_results_by_posted_date_desc(results: List[Dict]) -> List[Dict]:
+    """Return a new list sorted by 'thoi_gian_sua_tbmt' (Ngày đăng tải) desc."""
+    try:
+        return sorted(
+            results,
+            key=lambda r: _parse_posted_datetime(
+                (r.get("thoi_gian_sua_tbmt") or r.get("ngay_dang_tai") or "").strip()
+            ),
+            reverse=True
+        )
+    except Exception:
+        # Fallback to original order on any unexpected error
+        return results
 
 def clean_and_validate_results(results: List[Dict]) -> List[Dict]:
     """Clean and validate a list of tender results"""
@@ -773,12 +816,14 @@ async def monitor_results():
     """Background task to monitor for changes at a fixed interval"""
     global previous_results, change_alerts, last_check_time
     
+    print(f"🔄 Monitoring loop started! Will check every {MONITORING_INTERVAL} seconds")
+    
     while monitoring_active:
         try:
             print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with JSON extraction from multiple URLs...")
             
-            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic (exclude vietsovpetro_direct to prevent contamination)
-            all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])  # Fetch JSON data excluding VSP to prevent Filter Keywords contamination
+            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic (exclude vietsovpetro_direct for separate processing)
+            all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])  # Fetch JSON data excluding VSP (VSP handled separately in its own tab)
             
             # Save JSON format (main approach)
             if all_json_data:
@@ -796,7 +841,7 @@ async def monitor_results():
                 for source_name, source_url in current_urls.items():
                     try:
                         source_json_data = scrape_to_json_ab_style(source_url)
-                        json_output_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+                        json_output_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
                         if source_json_data:
                             save_json_tender_data(source_json_data, json_output_file)
                             print(f"✅ Saved {len(source_json_data)} JSON entries from {source_name} to {json_output_file}")
@@ -808,19 +853,12 @@ async def monitor_results():
             # Step 2: Get structured results - use JSON data if available, fallback to search
             current_results = []
             
-            # First try to use the fresh JSON data we just extracted (with VSP filtering)
+            # First try to use the fresh JSON data we just extracted (no filtering - separate tabs allowed)
             if all_json_data:
                 current_results = convert_json_to_backend_format(all_json_data)
                 
-                # CRITICAL: Also remove VSP overlaps in monitoring to keep cache clean
-                vsp_file_data = load_json_tender_data("moi_thau_ab.json") if os.path.exists("moi_thau_ab.json") else []
-                vsp_codes = {item.get("ma_tbmt") for item in vsp_file_data if item.get("ma_tbmt")}
-                
-                # Filter out overlapping items from monitoring cache
-                filtered_current_results = [r for r in current_results if r.get("ma_tbmt") not in vsp_codes]
-                current_results = filtered_current_results
-                
-                print(f"✅ Using fresh JSON data with {len(current_results)} entries (VSP overlaps removed from cache)")
+                # No deduplication - Filter Keywords and VSP are separate systems that can have overlapping items
+                print(f"✅ Using fresh JSON data with {len(current_results)} entries (all items included, duplicates allowed with VSP)")
             else:
                 # Fallback to structured search results
                 for keyword in monitoring_keywords:
@@ -884,6 +922,10 @@ async def monitor_results():
             
         except Exception as e:
             print(f"❌ Monitoring error: {e}")
+            print(f"🔄 Continuing monitoring despite error...")
+            import traceback
+            traceback.print_exc()
+            
             error_alert = {
                 "timestamp": datetime.now().isoformat(),
                 "error": str(e),
@@ -891,21 +933,45 @@ async def monitor_results():
             }
             change_alerts.append(error_alert)
             change_alerts = change_alerts[-50:]
+            
+            # Add a small delay after error to prevent rapid error loops
+            await asyncio.sleep(5)
         
         # Wait for the next check
         await asyncio.sleep(MONITORING_INTERVAL)
 
-def start_monitoring():
-    """Start the monitoring background task"""
+async def start_monitoring_async():
+    """Start the monitoring background task (async version)"""
     global monitoring_active, monitoring_task
     
     if monitoring_active:
         return {"status": "already_running"}
     
-    monitoring_active = True
-    monitoring_task = asyncio.create_task(monitor_results())
+    try:
+        monitoring_active = True
+        monitoring_task = asyncio.create_task(monitor_results())
+        print(f"🚀 Created monitoring task with {MONITORING_INTERVAL}s interval")
+        return {"status": "started", "interval": f"{MONITORING_INTERVAL} seconds"}
+    except Exception as e:
+        print(f"❌ Failed to start monitoring: {e}")
+        monitoring_active = False
+        return {"status": "failed", "error": str(e)}
+
+def start_monitoring():
+    """Start the monitoring background task (sync wrapper)"""
+    global monitoring_active, monitoring_task
     
-    return {"status": "started", "interval": f"{MONITORING_INTERVAL} seconds"}
+    if monitoring_active:
+        return {"status": "already_running"}
+    
+    try:
+        monitoring_active = True
+        monitoring_task = asyncio.create_task(monitor_results())
+        return {"status": "started", "interval": f"{MONITORING_INTERVAL} seconds"}
+    except Exception as e:
+        print(f"❌ Failed to start monitoring: {e}")
+        monitoring_active = False
+        return {"status": "failed", "error": str(e)}
 
 def stop_monitoring():
     """Stop the monitoring background task"""
@@ -1014,42 +1080,26 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
-            # For Filter Keywords: ONLY get combined data (security_systems + electronics_telecom)
-            # EXCLUDE vietsovpetro_direct to prevent VSP contamination
+            # For Filter Keywords: ONLY get combined data (platform + electronics_telecom)
+            # EXCLUDE vietsovpetro_direct (VSP is handled separately in its own tab)
             combined_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])
             if combined_json_data:
                 combined_results = convert_json_to_backend_format(combined_json_data)
                 
-                # CRITICAL: Remove any items that are also in VSP to ensure complete separation
-                vsp_file_data = load_json_tender_data("moi_thau_ab.json") if os.path.exists("moi_thau_ab.json") else []
-                vsp_codes = {item.get("ma_tbmt") for item in vsp_file_data if item.get("ma_tbmt")}
+                # No deduplication - Filter Keywords and VSP are separate tabs that can have overlapping items
+                all_results.extend(combined_results)
                 
-                # Filter out overlapping items with debug logging
-                print(f"🔍 Debug: VSP codes to exclude: {vsp_codes}")
-                filtered_results = []
-                removed_items = []
-                
-                for r in combined_results:
-                    if r.get("ma_tbmt") in vsp_codes:
-                        removed_items.append(r.get("ma_tbmt"))
-                        print(f"🚫 Removing overlapping item: {r.get('ma_tbmt')}")
-                    else:
-                        filtered_results.append(r)
-                
-                all_results.extend(filtered_results)
-                
-                removed_count = len(combined_results) - len(filtered_results)
-                data_source = f"filter_keywords_only (security_systems + electronics_telecom, {removed_count} VSP items removed: {removed_items})"
-                print(f"📊 Filter Keywords: {len(filtered_results)} items (removed {removed_count} VSP duplicates: {removed_items})")
+                data_source = f"filter_keywords_only (platform + electronics_telecom + ip_phone, no deduplication)"
+                print(f"📊 Filter Keywords: {len(combined_results)} items (all items included, duplicates allowed)")
             else:
                 # Fallback to search_tenders for specific keywords (still no VSP)
                 for keyword in search_keywords:
                     if keyword.lower() in vietsovpetro_keywords:
-                        # Skip VSP keywords to prevent contamination
+                        # Skip VSP keywords (VSP handled in separate tab)
                         continue
                     keyword_results = search_tenders(keyword)
                     all_results.extend(keyword_results[:3])
-                data_source = "filter_keywords_fallback (no VSP)"
+                data_source = "filter_keywords_fallback (VSP handled separately)"
             
             # Add other keywords if requested (non-VSP keywords only)
             for keyword in search_keywords:
@@ -1083,6 +1133,9 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         if file_results:
             all_results = file_results
             data_source = "json_file_fallback"
+    
+    # Ensure results are sorted by Ngày đăng tải descending for Filter Keywords
+    all_results = _sort_results_by_posted_date_desc(all_results)
     
     return {
         "results": all_results,
@@ -1141,7 +1194,7 @@ async def get_results_by_source():
                 backend_format = convert_json_to_backend_format(json_data) if json_data else []
                 
                 # Load from individual file if available
-                source_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+                source_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
                 file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
                 file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
                 
@@ -1176,7 +1229,8 @@ async def get_results_by_source():
             "total_sources": len(sources_data),
             "available_tabs": [
                 {"key": "electronics_telecom", "label": "Electronics & Telecom", "icon": "fas fa-broadcast-tower"},
-                {"key": "security_systems", "label": "Security & Fire Systems", "icon": "fas fa-shield-alt"},
+                {"key": "platform", "label": "Platform", "icon": "fas fa-shield-alt"},
+                {"key": "ip_phone", "label": "IP Phone & Telecom", "icon": "fas fa-phone"},
                 {"key": "vietsovpetro_direct", "label": "Vietsovpetro Direct", "icon": "fas fa-industry"}
             ],
             "last_updated": datetime.now().isoformat()
@@ -1200,7 +1254,7 @@ async def get_source_results(source_name: str):
             raise HTTPException(status_code=404, detail=f"Source '{source_name}' not found")
         
         source_url = current_urls[source_name]
-        source_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+        source_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
         
         # For vietsovpetro_direct, use file data only - NO cross-contamination with Filter Keywords
         if source_name == "vietsovpetro_direct":
@@ -1213,15 +1267,15 @@ async def get_source_results(source_name: str):
             json_data = file_data.copy()
             
             print(f"📁 VSP tab using separate data: {len(file_data)} items from {source_file}")
-            # NO cache contamination - VSP data stays separate from Filter Keywords
+            # VSP data handled separately - duplicates with Filter Keywords are allowed
         else:
             # Get fresh data from this source for other sources
             json_data = scrape_to_json_ab_style(source_url)
             backend_format = convert_json_to_backend_format(json_data) if json_data else []
-            
-            # Also check file data
-            file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
-            file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+        
+        # Also check file data
+        file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
+        file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
         
         return {
             "source": source_name,
@@ -1292,26 +1346,32 @@ async def get_current_date_range():
     return {
         "date_range": {
             "electronics_telecom": {
-                "start_date": "03/09/2025",  # Fixed start date  
+                "start_date": "18/08/2025",  # Fixed start date  
                 "end_date": current_end_readable,  # Dynamic end date
-                "start_encoded": "03%2F09%2F2025",
+                "start_encoded": "18%2F08%2F2025",
                 "end_encoded": current_end_date
             },
-            "security_systems": {
-                "start_date": "01/08/2025",  # Fixed start date
+            "platform": {
+                "start_date": "05/09/2025",  # Fixed start date
                 "end_date": current_end_readable,  # Dynamic end date
-                "start_encoded": "01%2F08%2F2025",
+                "start_encoded": "05%2F09%2F2025",
+                "end_encoded": current_end_date
+            },
+            "ip_phone": {
+                "start_date": "15/08/2025",  # Fixed start date
+                "end_date": current_end_readable,  # Dynamic end date
+                "start_encoded": "15%2F08%2F2025",
                 "end_encoded": current_end_date
             },
             "vietsovpetro_direct": {
-                "start_date": "05/09/2025",  # Fixed start date (matches the provided URL)
-                "end_date": current_end_readable,  # Dynamic end date
-                "start_encoded": "05%2F09%2F2025", 
+                "start_date": current_end_readable,  # Dynamic start date (current date)
+                "end_date": current_end_readable,    # Dynamic end date (current date)
+                "start_encoded": current_end_date, 
                 "end_encoded": current_end_date
             }
         },
         "auto_update": True,
-        "description": "End dates automatically update to current date, start dates remain fixed",
+        "description": "Electronics/Telecom: from 18/08/2025, Platform: from 05/09/2025, IP Phone: from 15/08/2025, VSP: today only. End dates auto-update to current date.",
         "current_urls": get_vietsovpetro_urls(),
         "last_generated": datetime.now().isoformat()
     }
@@ -1330,11 +1390,44 @@ async def get_status():
 @app.post("/api/monitoring/start")
 async def start_monitoring_endpoint():
     """Start the monitoring system"""
-    result = start_monitoring()
+    result = await start_monitoring_async()
     return {
-        "success": True,
-        "message": "Monitoring started successfully" if result["status"] == "started" else "Monitoring already running",
+        "success": result["status"] in ["started", "already_running"],
+        "message": "Monitoring started successfully" if result["status"] == "started" else f"Status: {result['status']}",
         **result
+    }
+
+@app.post("/api/monitoring/test")
+async def test_monitoring_once():
+    """Run monitoring check once for testing"""
+    try:
+        print("🧪 Running single monitoring test...")
+        
+        # Test the data fetching
+        all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])
+        
+        if all_json_data:
+            print(f"✅ Test successful: Found {len(all_json_data)} items")
+            return {
+                "success": True,
+                "message": f"Test successful: Found {len(all_json_data)} items",
+                "sample_data": all_json_data[:3],  # First 3 items
+                "total": len(all_json_data)
+            }
+        else:
+            return {
+                "success": False,
+                "message": "Test failed: No data returned",
+                "total": 0
+            }
+            
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {
+            "success": False,
+            "message": f"Test failed with error: {str(e)}",
+            "total": 0
     }
 
 @app.post("/api/monitoring/stop")
@@ -1402,7 +1495,7 @@ async def extract_json_manual():
         for source_name, source_url in current_urls.items():
             try:
                 source_json_data = scrape_to_json_ab_style(source_url)
-                json_output_file = OUTPUT_FILES.get(source_name, f"vietsovpetro_tbmt_{source_name}.json")
+                json_output_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
                 if source_json_data:
                     individual_success = save_json_tender_data(source_json_data, json_output_file)
                     individual_results[source_name] = {
