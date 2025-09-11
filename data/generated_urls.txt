@@ -1,5 +1,5 @@
 # Generated URLs for Tender Search
-# Generated at: 2025-09-11 14:58:53
+# Generated at: 2025-09-11 16:43:46
 # Current end date: 11/09/2025
 # Total URLs: 4
 ================================================================================
@@ -17,4 +17,4 @@ https://dauthau.asia/thongbao/moithau/?q=%C4%91i%E1%BB%87n+tho%E1%BA%A1i&sfrom=1
 https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom=11%2F09%2F2025&sto=11%2F09%2F2025&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1
 
 ================================================================================
-# End of file - Generated at 2025-09-11 14:58:53
+# End of file - Generated at 2025-09-11 16:43:46

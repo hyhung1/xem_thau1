@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tender Alert Extension - Test Page</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .test-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .status-value {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .status-value.success {
+            color: #16a34a;
+        }
+        
+        .status-value.error {
+            color: #dc2626;
+        }
+        
+        .status-value.warning {
+            color: #f59e0b;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .log-area {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-time {
+            color: #9cdcfe;
+        }
+        
+        .log-success {
+            color: #4ec9b0;
+        }
+        
+        .log-error {
+            color: #f48771;
+        }
+        
+        .log-info {
+            color: #dcdcaa;
+        }
+        
+        .alert-box {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-box.success {
+            background: #dcfce7;
+            color: #166534;
+            border-left: 4px solid #16a34a;
+        }
+        
+        .alert-box.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #dc2626;
+        }
+        
+        .alert-box.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .alert-box.show {
+            display: block;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Tender Alert Extension Test</h1>
+        <p class="subtitle">Test your extension connection and functionality</p>
+        
+        <div id="alertBox" class="alert-box"></div>
+        
+        <div class="test-section">
+            <h3>⚡ Quick Tests</h3>
+            <div class="button-group">
+                <button onclick="testServerConnection()">Test Server Connection</button>
+                <button onclick="testLatestResults()">Check Latest Results</button>
+                <button onclick="simulateCountChange()">Simulate Count Change</button>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>📊 Current Status</h3>
+            <div class="status-item">
+                <span class="status-label">Server URL:</span>
+                <span class="status-value" id="serverUrl">Not configured</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Connection Status:</span>
+                <span class="status-value" id="connectionStatus">Unknown</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Current Count:</span>
+                <span class="status-value" id="currentCount">--</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Last Update:</span>
+                <span class="status-value" id="lastUpdate">Never</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Extension Status:</span>
+                <span class="status-value" id="extensionStatus">Checking...</span>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>📝 Test Log</h3>
+            <div class="log-area" id="logArea">
+                <div class="log-entry">
+                    <span class="log-time">[00:00:00]</span>
+                    <span class="log-info">Test page loaded. Ready for testing.</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>🔧 Advanced Tests</h3>
+            <div class="button-group">
+                <button onclick="testMonitoringStatus()">Check Monitoring Status</button>
+                <button onclick="testAlertHistory()">View Alert History</button>
+                <button onclick="clearTestData()">Clear Test Data</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const DEFAULT_SERVER_URL = 'http://172.16.16.76:8200';
+        let serverUrl = DEFAULT_SERVER_URL;
+        
+        // Initialize on load
+        window.onload = function() {
+            checkExtensionStatus();
+            loadServerUrl();
+            addLog('Test page initialized', 'info');
+        };
+        
+        function checkExtensionStatus() {
+            // Check if extension context is available
+            if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+                document.getElementById('extensionStatus').textContent = 'Installed';
+                document.getElementById('extensionStatus').className = 'status-value success';
+                addLog('Extension detected and running', 'success');
+            } else {
+                document.getElementById('extensionStatus').textContent = 'Not detected';
+                document.getElementById('extensionStatus').className = 'status-value error';
+                addLog('Extension not detected. Please install and enable the extension.', 'error');
+                showAlert('Extension not detected. Please install the Tender Alert Monitor extension first.', 'error');
+            }
+        }
+        
+        function loadServerUrl() {
+            // Try to load from localStorage or use default
+            const saved = localStorage.getItem('tenderServerUrl');
+            if (saved) {
+                serverUrl = saved;
+            }
+            document.getElementById('serverUrl').textContent = serverUrl;
+        }
+        
+        async function testServerConnection() {
+            addLog('Testing server connection...', 'info');
+            showAlert('Testing connection to server...', 'info');
+            
+            try {
+                const response = await fetch(`${serverUrl}/api/latest-results`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('connectionStatus').textContent = 'Connected';
+                    document.getElementById('connectionStatus').className = 'status-value success';
+                    document.getElementById('currentCount').textContent = data.total || 0;
+                    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+                    
+                    addLog(`Server connected successfully. Found ${data.total} results.`, 'success');
+                    showAlert(`✅ Server connected! Current count: ${data.total}`, 'success');
+                } else {
+                    throw new Error(`Server responded with ${response.status}`);
+                }
+            } catch (error) {
+                document.getElementById('connectionStatus').textContent = 'Failed';
+                document.getElementById('connectionStatus').className = 'status-value error';
+                
+                addLog(`Connection failed: ${error.message}`, 'error');
+                showAlert(`❌ Connection failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testLatestResults() {
+            addLog('Fetching latest results...', 'info');
+            
+            try {
+                const response = await fetch(`${serverUrl}/api/latest-results`);
+                const data = await response.json();
+                
+                if (data.results && data.results.length > 0) {
+                    const latest = data.results[0];
+                    addLog(`Latest tender: ${latest.ma_tbmt} - ${latest.noi_dung?.substring(0, 50)}...`, 'success');
+                    addLog(`Total results: ${data.total}`, 'info');
+                    addLog(`Data source: ${data.data_source}`, 'info');
+                    
+                    document.getElementById('currentCount').textContent = data.total;
+                    showAlert(`Found ${data.total} results. Latest: ${latest.ma_tbmt}`, 'success');
+                } else {
+                    addLog('No results found', 'info');
+                    showAlert('No tender results found', 'info');
+                }
+            } catch (error) {
+                addLog(`Error fetching results: ${error.message}`, 'error');
+                showAlert(`Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function simulateCountChange() {
+            addLog('Simulating count change...', 'info');
+            showAlert('This will trigger a notification if the extension is running', 'info');
+            
+            // Get current count
+            try {
+                const response1 = await fetch(`${serverUrl}/api/latest-results`);
+                const data1 = await response1.json();
+                const originalCount = data1.total;
+                
+                addLog(`Current count: ${originalCount}`, 'info');
+                
+                // Trigger a manual check from backend
+                const response2 = await fetch(`${serverUrl}/api/monitoring/test`, {
+                    method: 'POST'
+                });
+                const data2 = await response2.json();
+                
+                if (data2.success) {
+                    addLog(`Test successful: ${data2.message}`, 'success');
+                    showAlert('Check triggered! Watch for notifications if count changed.', 'success');
+                } else {
+                    addLog(`Test failed: ${data2.message}`, 'error');
+                }
+                
+            } catch (error) {
+                addLog(`Error: ${error.message}`, 'error');
+                showAlert(`Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testMonitoringStatus() {
+            addLog('Checking monitoring status...', 'info');
+            
+            try {
+                const response = await fetch(`${serverUrl}/api/monitoring/status`);
+                const data = await response.json();
+                
+                addLog(`Monitoring active: ${data.monitoring_active}`, data.monitoring_active ? 'success' : 'warning');
+                addLog(`Last check: ${data.last_check || 'Never'}`, 'info');
+                addLog(`Total alerts: ${data.total_alerts}`, 'info');
+                addLog(`Results tracked: ${data.total_results}`, 'info');
+                
+                showAlert(`Monitoring ${data.monitoring_active ? 'active' : 'inactive'}. ${data.total_alerts} alerts recorded.`, 'info');
+                
+            } catch (error) {
+                addLog(`Error checking status: ${error.message}`, 'error');
+                showAlert(`Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testAlertHistory() {
+            addLog('Fetching alert history...', 'info');
+            
+            try {
+                const response = await fetch(`${serverUrl}/api/monitoring/alerts`);
+                const data = await response.json();
+                
+                if (data.alerts && data.alerts.length > 0) {
+                    addLog(`Found ${data.alerts.length} alerts`, 'success');
+                    
+                    // Show last 3 alerts
+                    data.alerts.slice(-3).forEach(alert => {
+                        if (alert.changes) {
+                            addLog(`Alert: ${alert.changes.added_count} added, ${alert.changes.removed_count} removed`, 'info');
+                        }
+                    });
+                } else {
+                    addLog('No alerts found', 'info');
+                }
+                
+                showAlert(`${data.total} alerts in history`, 'info');
+                
+            } catch (error) {
+                addLog(`Error fetching alerts: ${error.message}`, 'error');
+                showAlert(`Error: ${error.message}`, 'error');
+            }
+        }
+        
+        function clearTestData() {
+            if (confirm('Clear all test data and logs?')) {
+                document.getElementById('logArea').innerHTML = '';
+                addLog('Test data cleared', 'info');
+                showAlert('Test data cleared', 'success');
+            }
+        }
+        
+        function addLog(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            
+            const logClass = type === 'success' ? 'log-success' : 
+                           type === 'error' ? 'log-error' : 'log-info';
+            
+            logEntry.innerHTML = `
+                <span class="log-time">[${time}]</span>
+                <span class="${logClass}">${message}</span>
+            `;
+            
+            logArea.appendChild(logEntry);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+        
+        function showAlert(message, type = 'info') {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.textContent = message;
+            alertBox.className = `alert-box ${type} show`;
+            
+            setTimeout(() => {
+                alertBox.classList.remove('show');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

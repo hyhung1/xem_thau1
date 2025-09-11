@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tender Monitor</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Simple Header -->
+  <div class="header">
+    <div class="header-content">
+      <h3>📊 Tender Monitor</h3>
+      <button class="refresh-btn" id="refresh-btn" title="Refresh">
+        <span>🔄</span>
+      </button>
+    </div>
+  </div>
+  
+  <!-- Tab Navigation (Only 2 tabs) -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="vsp">VSP Daily</button>
+    <button class="tab-btn" data-tab="filter">Filter Results</button>
+  </div>
+  
+  <!-- Tab Content -->
+  <div class="tab-content">
+    <!-- VSP Daily Tab (Default) -->
+    <div id="vsp-tab" class="tab-pane active">
+      <div class="results-header">
+        <span class="results-count" id="vsp-count">Loading...</span>
+        <span class="last-update" id="vsp-update">Checking...</span>
+      </div>
+      <div id="vsp-results" class="results-list">
+        <div class="loading">
+          <span>⏳ Loading VSP daily results...</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Filter Results Tab -->
+    <div id="filter-tab" class="tab-pane">
+      <div class="results-header">
+        <span class="results-count" id="filter-count">Loading...</span>
+        <span class="last-update" id="filter-update">Checking...</span>
+        <div class="change-indicator" id="change-indicator"></div>
+      </div>
+      <div id="filter-results" class="results-list">
+        <div class="loading">
+          <span>⏳ Loading filter results...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Simple Footer -->
+  <div class="footer">
+    <span id="connection-status">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-label">Connecting...</span>
+    </span>
+    <div class="footer-actions">
+      <button class="dashboard-btn" id="dashboard-btn" title="Open Full Dashboard">
+        <span class="btn-icon">🌐</span>
+        <span class="btn-text">Dashboard</span>
+      </button>
+      <button class="settings-btn" id="settings-btn" title="Settings">⚙️</button>
+    </div>
+  </div>
+  
+  <!-- Settings Modal (Hidden by default) -->
+  <div class="settings-modal" id="settings-modal" style="display: none;">
+    <div class="settings-content">
+      <h4>Settings</h4>
+      <div class="setting-item">
+        <label>API Server URL (Port 8200):</label>
+        <input type="text" id="server-url" placeholder="http://172.16.16.76:8200" />
+      </div>
+      <div class="setting-item">
+        <label>
+          <input type="checkbox" id="notifications-enabled" checked />
+          Enable notifications
+        </label>
+      </div>
+      <div class="quick-links">
+        <h5>Quick Links</h5>
+        <div class="link-buttons">
+          <button class="link-btn" data-path="/">Web Dashboard (Port 1600)</button>
+          <button class="link-btn" data-path="/api/latest-results">API Results (Port 8200)</button>
+          <button class="link-btn" data-path="/api/monitoring/status">Monitor Status (Port 8200)</button>
+        </div>
+      </div>
+      <div class="settings-actions">
+        <button id="save-settings">Save</button>
+        <button id="close-settings">Close</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
