@@ -361,6 +361,56 @@ body {
   background: #f0f0f0;
 }
 
+.seen-btn {
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.seen-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
+}
+
+.seen-btn:active {
+  transform: translateY(0);
+}
+
+.seen-btn:disabled {
+  background: #e2e8f0;
+  color: #a0aec0;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.seen-btn.already-seen {
+  background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+  color: white;
+  cursor: default;
+}
+
+.seen-btn.already-seen:hover {
+  background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+  transform: none;
+  box-shadow: 0 2px 4px rgba(66, 153, 225, 0.2);
+}
+
+.seen-btn.marked {
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  color: white;
+}
+
 /* Settings Modal */
 .settings-modal {
   position: fixed;

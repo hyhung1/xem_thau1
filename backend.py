@@ -8,7 +8,7 @@ import re
 import os
 import time
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 import requests
 from bs4 import BeautifulSoup
@@ -161,11 +161,96 @@ MONITORING_INTERVAL = 20  # Check every 20 seconds for better auto-sync
 # Persistent storage files
 COMPARISON_DATA_FILE = "data/comparison_data.json"
 LATEST_RESULTS_FILE = "data/latest_results.json"
+BASELINE_COUNT_FILE = "data/baseline_count.json"
 
 def clean_text(s: str) -> str:
     """Clean and normalize text"""
     s = re.sub(r"\s+", " ", s or "").strip()
     return s
+
+def load_baseline_data():
+    """Load daily count history from file"""
+    try:
+        if os.path.exists(BASELINE_COUNT_FILE):
+            with open(BASELINE_COUNT_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+    except Exception as e:
+        print(f"⚠️ Error loading baseline data: {e}")
+    
+    # Default baseline data with daily history
+    today = datetime.now().date().isoformat()
+    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
+    
+    return {
+        "daily_counts": {
+            yesterday: 15,  # Yesterday's count for testing (11/09)
+            today: 0        # Today's count (will be updated)
+        },
+        "created_date": datetime.now().isoformat()
+    }
+
+def save_baseline_data(data):
+    """Save baseline count data to file"""
+    try:
+        os.makedirs(os.path.dirname(BASELINE_COUNT_FILE), exist_ok=True)
+        with open(BASELINE_COUNT_FILE, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        return True
+    except Exception as e:
+        print(f"⚠️ Error saving baseline data: {e}")
+        return False
+
+def update_daily_count(current_count):
+    """Update today's count in daily history"""
+    baseline_data = load_baseline_data()
+    today = datetime.now().date().isoformat()
+    
+    # Ensure daily_counts exists
+    if "daily_counts" not in baseline_data:
+        baseline_data["daily_counts"] = {}
+    
+    # Update today's count
+    baseline_data["daily_counts"][today] = current_count
+    
+    # Clean old entries (keep only last 7 days)
+    cutoff_date = datetime.now().date() - timedelta(days=7)
+    baseline_data["daily_counts"] = {
+        date: count for date, count in baseline_data["daily_counts"].items()
+        if datetime.fromisoformat(date).date() >= cutoff_date
+    }
+    
+    if save_baseline_data(baseline_data):
+        print(f"📊 Updated today's count: {current_count} items")
+        return True
+    return False
+
+def get_baseline_info(current_count):
+    """Get previous day's count as baseline and calculate new items"""
+    baseline_data = load_baseline_data()
+    daily_counts = baseline_data.get("daily_counts", {})
+    
+    today = datetime.now().date().isoformat()
+    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
+    
+    # Use yesterday's count as baseline
+    baseline_count = daily_counts.get(yesterday, 0)
+    
+    # If no yesterday data, use 0 (everything is new)
+    if baseline_count == 0 and len(daily_counts) > 0:
+        # Use the most recent available count
+        sorted_dates = sorted(daily_counts.keys(), reverse=True)
+        baseline_count = daily_counts.get(sorted_dates[0], 0)
+    
+    # Calculate new items
+    new_items_count = max(0, current_count - baseline_count)
+    
+    return {
+        "baseline_count": baseline_count,
+        "baseline_date": yesterday,
+        "new_items_count": new_items_count,
+        "today_count": current_count,
+        "daily_counts": daily_counts
+    }
 
 def normalize_space(s: str) -> str:
     """Normalize spaces like in ab3.py/ab33.py"""
@@ -1137,6 +1222,13 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
     # Ensure results are sorted by Ngày đăng tải descending for Filter Keywords
     all_results = _sort_results_by_posted_date_desc(all_results)
     
+    # Get baseline information using previous day's count
+    current_count = len(all_results)
+    baseline_info = get_baseline_info(current_count)
+    
+    # Update today's count in daily history
+    update_daily_count(current_count)
+    
     return {
         "results": all_results,
         "total": len(all_results),
@@ -1144,7 +1236,8 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         "keywords": search_keywords,
         "data_source": data_source,
         "is_fresh": "fresh" in data_source or force_fresh,
-        "force_fresh": force_fresh
+        "force_fresh": force_fresh,
+        "baseline_info": baseline_info
     }
 
 @app.get("/api/file-results")

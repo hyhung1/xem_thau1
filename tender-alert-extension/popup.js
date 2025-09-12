@@ -3,18 +3,13 @@
 const DEFAULT_SERVER_URL = 'http://172.16.16.76:8200';
 let currentServerUrl = DEFAULT_SERVER_URL;
 
+// Simplified popup - no user-controlled seen state needed
+
 // Initialize popup
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   await loadSettings();
   await loadData();
-  
-  // Check if Filter Results tab is active on load (shouldn't be by default)
-  const activeTab = document.querySelector('.tab-btn.active');
-  if (activeTab && activeTab.dataset.tab === 'filter') {
-    chrome.runtime.sendMessage({action: 'markFilterResultsSeen'});
-    console.log('Filter Results tab active on load - marking as seen');
-  }
   
   // Auto-refresh every 30 seconds
   setInterval(loadData, 30000);
@@ -26,16 +21,6 @@ function setupEventListeners() {
     btn.addEventListener('click', (e) => {
       const tabName = e.target.dataset.tab;
       switchTab(tabName);
-      
-      // Clear badge ONLY when Filter Results tab is clicked
-      if (tabName === 'filter') {
-        // Small delay to ensure data is loaded before marking as seen
-        setTimeout(() => {
-          chrome.runtime.sendMessage({action: 'markFilterResultsSeen'}, (response) => {
-            console.log('Filter Results marked as seen:', response);
-          });
-        }, 100);
-      }
     });
   });
   
@@ -118,6 +103,8 @@ async function saveSettings() {
   }
 }
 
+// Server-controlled badge counting - no popup interaction needed
+
 async function loadData() {
   try {
     // Update connection status
@@ -127,7 +114,7 @@ async function loadData() {
     loadVSPDaily();
     
     // Load Filter Results data
-    loadFilterResults();
+    await loadFilterResults();
     
   } catch (error) {
     console.error('Error loading data:', error);
@@ -180,50 +167,27 @@ async function loadFilterResults() {
     const data = await response.json();
     const results = data.results || [];
     const total = data.total || 0;
-    
-    // Get stored data to check for changes
-    const stored = await chrome.storage.local.get(['previousFilterCount', 'lastFilterResults']);
-    const previousCount = stored.previousFilterCount || 0;
-    const lastResults = stored.lastFilterResults || [];
-    
-    // Check for new results
-    let newResultsCount = 0;
-    if (lastResults.length > 0 && results.length > 0) {
-      // Compare first few results to detect changes
-      const currentIds = results.slice(0, 5).map(r => r.ma_tbmt).join(',');
-      const lastIds = lastResults.slice(0, 5).map(r => r.ma_tbmt).join(',');
-      
-      if (currentIds !== lastIds) {
-        // Results have changed
-        newResultsCount = Math.abs(total - previousCount);
-        if (newResultsCount === 0) newResultsCount = 1; // At least 1 change
-      }
-    } else if (total !== previousCount) {
-      newResultsCount = Math.abs(total - previousCount);
-    }
+    const baselineInfo = data.baseline_info || {};
+    const newItemsCount = baselineInfo.new_items_count || 0;
     
     // Update Filter Results count and last update
     document.getElementById('filter-count').textContent = `${total} results`;
     document.getElementById('filter-update').textContent = formatTime(new Date());
     
-    // Show change indicator
-    if (newResultsCount > 0) {
+    // Show server-based change indicator
+    if (newItemsCount > 0) {
       const indicator = document.getElementById('change-indicator');
-      indicator.textContent = `+${newResultsCount} new`;
+      indicator.textContent = `+${newItemsCount} new`;
       indicator.style.display = 'inline-block';
       indicator.className = 'change-indicator new';
+      indicator.title = `${newItemsCount} new items since baseline (${baselineInfo.baseline_count || 0})`;
     } else {
-      document.getElementById('change-indicator').style.display = 'none';
+      const indicator = document.getElementById('change-indicator');
+      indicator.style.display = 'none';
     }
     
-    // Display Filter Results
-    displayFilterResults(results);
-    
-    // Store current state for next comparison
-    await chrome.storage.local.set({
-      previousFilterCount: total,
-      lastFilterResults: results.slice(0, 10) // Store first 10 for comparison
-    });
+    // Display Filter Results with server-based new marking
+    displayFilterResults(results, newItemsCount);
     
     updateConnectionStatus('connected');
     
@@ -260,7 +224,7 @@ function displayVSPResults(results) {
   container.innerHTML = html;
 }
 
-function displayFilterResults(results) {
+function displayFilterResults(results, newItemsCount = 0) {
   const container = document.getElementById('filter-results');
   
   if (!results || results.length === 0) {
@@ -270,12 +234,18 @@ function displayFilterResults(results) {
   
   let html = '';
   results.slice(0, 10).forEach((result, index) => {
-    const isNew = index < 3; // Mark first 3 as new
+    // Mark items as new based on server calculation
+    const isNew = index < newItemsCount;
     html += createResultItem(result, isNew);
   });
   
   if (results.length > 10) {
-    html += `<div class="more-results">... and ${results.length - 10} more results</div>`;
+    const additionalNew = Math.max(0, newItemsCount - 10);
+    if (additionalNew > 0) {
+      html += `<div class="more-results">... and ${results.length - 10} more results (${additionalNew} more new)</div>`;
+    } else {
+      html += `<div class="more-results">... and ${results.length - 10} more results</div>`;
+    }
   }
   
   container.innerHTML = html;
