@@ -8,6 +8,14 @@ const ALARM_NAME = 'tender-check';
 // Simple state tracking for server-based counting
 let checkNumber = 0; // Track check number for debugging
 
+// Cache configuration
+const CACHE_DURATION_MINUTES = 5; // Cache valid for 5 minutes
+const CACHE_KEYS = {
+  FILTER_RESULTS: 'cached_filter_results',
+  VSP_RESULTS: 'cached_vsp_results',
+  LAST_UPDATE: 'cache_last_update'
+};
+
 // Initialize
 chrome.runtime.onInstalled.addListener(async (details) => {
   console.log('🚀 Debug Monitor installed', details);
@@ -40,6 +48,70 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     checkForNewResults();
   }
 });
+
+// Cache management functions
+async function updateCache(filterData = null, vspData = null) {
+  const now = new Date().toISOString();
+  const cacheUpdate = {};
+  
+  if (filterData) {
+    cacheUpdate[CACHE_KEYS.FILTER_RESULTS] = {
+      data: filterData,
+      timestamp: now,
+      source: 'background_monitor'
+    };
+  }
+  
+  if (vspData) {
+    cacheUpdate[CACHE_KEYS.VSP_RESULTS] = {
+      data: vspData,
+      timestamp: now,
+      source: 'background_monitor'
+    };
+  }
+  
+  cacheUpdate[CACHE_KEYS.LAST_UPDATE] = now;
+  
+  await chrome.storage.local.set(cacheUpdate);
+  console.log(`💾 Cache updated at ${now}`);
+}
+
+async function getCachedData(cacheKey) {
+  try {
+    const result = await chrome.storage.local.get([cacheKey]);
+    return result[cacheKey] || null;
+  } catch (error) {
+    console.error(`Error getting cached data for ${cacheKey}:`, error);
+    return null;
+  }
+}
+
+function isCacheValid(cacheItem) {
+  if (!cacheItem || !cacheItem.timestamp) return false;
+  
+  const cacheTime = new Date(cacheItem.timestamp);
+  const now = new Date();
+  const diffMinutes = (now - cacheTime) / (1000 * 60);
+  
+  return diffMinutes < CACHE_DURATION_MINUTES;
+}
+
+async function fetchVSPData(serverUrl) {
+  try {
+    const response = await fetch(`${serverUrl}/api/source/vietsovpetro_direct`);
+    if (!response.ok) throw new Error(`VSP API error: ${response.status}`);
+    
+    const data = await response.json();
+    return {
+      results: data.live_results || data.file_results || [],
+      timestamp: new Date().toISOString(),
+      source: data.source || 'vietsovpetro_direct'
+    };
+  } catch (error) {
+    console.error('Error fetching VSP data:', error);
+    return null;
+  }
+}
 
 // Simple server-based badge counting - no complex signatures needed
 
@@ -92,6 +164,17 @@ async function checkForNewResults() {
       console.log(`  ⭕ Badge CLEARED (server says 0 new items)`);
     }
     
+    // Update cache with fresh data
+    await updateCache(data, null); // Cache filter results
+    
+    // Also fetch and cache VSP data
+    const vspData = await fetchVSPData(serverUrl);
+    if (vspData) {
+      await updateCache(null, vspData); // Cache VSP results
+    }
+    
+    console.log('💾 Background cache updated with fresh data');
+    
     // Save minimal state
     await chrome.storage.local.set({
       lastUpdate: new Date().toISOString(),
@@ -111,11 +194,32 @@ async function checkForNewResults() {
   }
 }
 
-// Handle messages (simplified - no user "seen" controls needed)
+// Handle messages with cache support
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'checkNow') {
     checkForNewResults().then(() => {
       sendResponse({status: 'checked'});
+    });
+    return true;
+  } else if (request.action === 'getCachedData') {
+    // Provide cached data for instant popup display
+    Promise.all([
+      getCachedData(CACHE_KEYS.FILTER_RESULTS),
+      getCachedData(CACHE_KEYS.VSP_RESULTS)
+    ]).then(([filterCache, vspCache]) => {
+      sendResponse({
+        filterResults: filterCache,
+        vspResults: vspCache,
+        filterValid: isCacheValid(filterCache),
+        vspValid: isCacheValid(vspCache),
+        cacheAge: filterCache ? Math.round((new Date() - new Date(filterCache.timestamp)) / 1000) : null
+      });
+    });
+    return true;
+  } else if (request.action === 'refreshCache') {
+    // Force cache refresh
+    checkForNewResults().then(() => {
+      sendResponse({status: 'cache_refreshed'});
     });
     return true;
   }

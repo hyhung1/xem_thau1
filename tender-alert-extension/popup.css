@@ -142,6 +142,16 @@ body {
   margin-left: auto;
 }
 
+.last-update.cached {
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.last-update.fresh {
+  color: #16a34a;
+  font-weight: 500;
+}
+
 .change-indicator {
   display: none;
   padding: 2px 8px;

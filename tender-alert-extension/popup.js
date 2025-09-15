@@ -5,10 +5,15 @@ let currentServerUrl = DEFAULT_SERVER_URL;
 
 // Simplified popup - no user-controlled seen state needed
 
-// Initialize popup
+// Initialize popup with cache for instant display
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   await loadSettings();
+  
+  // INSTANT DISPLAY: Load cached data first for immediate UI
+  await loadCachedDataFirst();
+  
+  // Then load fresh data in background
   await loadData();
   
   // Auto-refresh every 30 seconds
@@ -24,12 +29,16 @@ function setupEventListeners() {
     });
   });
   
-  // Refresh button
+  // Refresh button with cache refresh
   document.getElementById('refresh-btn').addEventListener('click', async () => {
     const btn = document.getElementById('refresh-btn');
     btn.classList.add('spinning');
     
-    await chrome.runtime.sendMessage({action: 'checkNow'});
+    // Update status to show refreshing
+    updateConnectionStatus('connecting');
+    
+    // Force fresh data fetch and cache update
+    await chrome.runtime.sendMessage({action: 'refreshCache'});
     await loadData();
     
     setTimeout(() => btn.classList.remove('spinning'), 1000);
@@ -103,17 +112,72 @@ async function saveSettings() {
   }
 }
 
-// Server-controlled badge counting - no popup interaction needed
+// Cache-enabled data loading for instant display
+
+async function loadCachedDataFirst() {
+  try {
+    console.log('⚡ Loading cached data for instant display...');
+    
+    // Get cached data from background script
+    const response = await chrome.runtime.sendMessage({action: 'getCachedData'});
+    
+    if (response) {
+      // Display cached Filter Results if available
+      if (response.filterResults && response.filterValid) {
+        const filterData = response.filterResults.data;
+        const results = filterData.results || [];
+        const total = filterData.total || 0;
+        
+        document.getElementById('filter-count').textContent = `${total} results`;
+        const filterUpdateEl = document.getElementById('filter-update');
+        filterUpdateEl.textContent = `Cached (${response.cacheAge}s ago)`;
+        filterUpdateEl.className = 'last-update cached';
+        displayFilterResults(results, 0); // No new items indicator for cache
+        
+        console.log(`⚡ Displayed cached Filter Results: ${total} items (${response.cacheAge}s old)`);
+      }
+      
+      // Display cached VSP Results if available  
+      if (response.vspResults && response.vspValid) {
+        const vspData = response.vspResults.data;
+        const results = vspData.results || [];
+        
+        document.getElementById('vsp-count').textContent = `${results.length} results`;
+        const vspUpdateEl = document.getElementById('vsp-update');
+        vspUpdateEl.textContent = `Cached (${response.cacheAge}s ago)`;
+        vspUpdateEl.className = 'last-update cached';
+        displayVSPResults(results);
+        
+        console.log(`⚡ Displayed cached VSP Results: ${results.length} items`);
+      }
+      
+      // Update connection status
+      if (response.filterValid || response.vspValid) {
+        updateConnectionStatus('connected');
+        console.log('⚡ Cache provided instant display!');
+      } else {
+        console.log('⚠️ Cache expired or empty, will load fresh data');
+      }
+    }
+    
+  } catch (error) {
+    console.error('Error loading cached data:', error);
+    // Fallback to loading fresh data
+  }
+}
 
 async function loadData() {
   try {
-    // Update connection status
-    updateConnectionStatus('connecting');
+    // Update connection status (only if not already showing cached data)
+    const statusLabel = document.getElementById('status-label');
+    if (!statusLabel.textContent.includes('Cached')) {
+      updateConnectionStatus('connecting');
+    }
     
-    // Load VSP Daily data
-    loadVSPDaily();
+    // Load fresh VSP Daily data
+    await loadVSPDaily();
     
-    // Load Filter Results data
+    // Load fresh Filter Results data
     await loadFilterResults();
     
   } catch (error) {
@@ -136,11 +200,21 @@ async function loadVSPDaily() {
     
     // Update VSP count and last update
     document.getElementById('vsp-count').textContent = `${results.length} results`;
-    document.getElementById('vsp-update').textContent = formatTime(new Date());
+    const vspUpdateEl = document.getElementById('vsp-update');
+    vspUpdateEl.textContent = formatTime(new Date());
+    vspUpdateEl.className = 'last-update fresh';
     
     // Display VSP results
     displayVSPResults(results);
     updateConnectionStatus('connected');
+    
+    // Update cache with fresh VSP data
+    await updateLocalCache(null, {
+      results: results,
+      total: results.length,
+      source: data.source,
+      last_checked: data.last_checked
+    });
     
   } catch (error) {
     console.error('Error loading VSP daily:', error);
@@ -172,7 +246,9 @@ async function loadFilterResults() {
     
     // Update Filter Results count and last update
     document.getElementById('filter-count').textContent = `${total} results`;
-    document.getElementById('filter-update').textContent = formatTime(new Date());
+    const filterUpdateEl = document.getElementById('filter-update');
+    filterUpdateEl.textContent = formatTime(new Date());
+    filterUpdateEl.className = 'last-update fresh';
     
     // Show server-based change indicator
     if (newItemsCount > 0) {
@@ -190,6 +266,15 @@ async function loadFilterResults() {
     displayFilterResults(results, newItemsCount);
     
     updateConnectionStatus('connected');
+    
+    // Update cache with fresh Filter Results data
+    await updateLocalCache({
+      results: results,
+      total: total,
+      baseline_info: baselineInfo,
+      search_time: data.search_time,
+      data_source: data.data_source
+    }, null);
     
   } catch (error) {
     console.error('Error loading filter results:', error);
@@ -308,6 +393,35 @@ function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
+}
+
+// Cache management helper
+async function updateLocalCache(filterData = null, vspData = null) {
+  try {
+    if (filterData) {
+      await chrome.storage.local.set({
+        cached_filter_results: {
+          data: filterData,
+          timestamp: new Date().toISOString(),
+          source: 'popup_fresh_fetch'
+        }
+      });
+    }
+    
+    if (vspData) {
+      await chrome.storage.local.set({
+        cached_vsp_results: {
+          data: vspData,
+          timestamp: new Date().toISOString(),
+          source: 'popup_fresh_fetch'
+        }
+      });
+    }
+    
+    console.log('💾 Local cache updated from popup');
+  } catch (error) {
+    console.error('Error updating local cache:', error);
+  }
 }
 
 console.log('Simplified Bid Monitor loaded');
