@@ -162,6 +162,7 @@ MONITORING_INTERVAL = 20  # Check every 20 seconds for better auto-sync
 COMPARISON_DATA_FILE = "data/comparison_data.json"
 LATEST_RESULTS_FILE = "data/latest_results.json"
 BASELINE_COUNT_FILE = "data/baseline_count.json"
+FILTER_KEYWORDS_TRACKING_FILE = "data/filter_keywords_tracking.json"
 
 def clean_text(s: str) -> str:
     """Clean and normalize text"""
@@ -199,6 +200,180 @@ def save_baseline_data(data):
     except Exception as e:
         print(f"⚠️ Error saving baseline data: {e}")
         return False
+
+def load_filter_keywords_tracking():
+    """Load filter keywords tracking data from file"""
+    try:
+        if os.path.exists(FILTER_KEYWORDS_TRACKING_FILE):
+            with open(FILTER_KEYWORDS_TRACKING_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                
+            # Check if we need to reset for a new day
+            today = datetime.now().date().isoformat()
+            if data.get("date") != today:
+                print(f"📅 New day detected, resetting tracking: {data.get('date')} → {today}")
+                return reset_filter_keywords_tracking_for_new_day(data)
+                
+            return data
+    except Exception as e:
+        print(f"⚠️ Error loading filter keywords tracking data: {e}")
+    
+    # Create default tracking data for today
+    today = datetime.now().date().isoformat()
+    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
+    
+    return {
+        "date": today,
+        "number_of_filter_keywords_items": 0,
+        "yesterday_baseline": 0,
+        "number_of_displayed_badge_today": 0,
+        "baseline_set_time": None,
+        "last_updated": None,
+        "daily_updates": [],
+        "reset_info": {
+            "last_reset_date": today,
+            "auto_reset_enabled": True,
+            "reset_hour": 6
+        },
+        "historical_data": {
+            yesterday: {
+                "final_count": 0,
+                "badge_count": 0,
+                "last_updated": None
+            }
+        }
+    }
+
+def save_filter_keywords_tracking(data):
+    """Save filter keywords tracking data to file"""
+    try:
+        os.makedirs(os.path.dirname(FILTER_KEYWORDS_TRACKING_FILE), exist_ok=True)
+        with open(FILTER_KEYWORDS_TRACKING_FILE, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        return True
+    except Exception as e:
+        print(f"⚠️ Error saving filter keywords tracking data: {e}")
+        return False
+
+def reset_filter_keywords_tracking_for_new_day(old_data=None):
+    """Reset tracking data for a new day, preserving yesterday's count as baseline"""
+    today = datetime.now().date().isoformat()
+    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
+    
+    # Get yesterday's final count from old data if available
+    yesterday_count = 0
+    if old_data:
+        yesterday_count = old_data.get("number_of_filter_keywords_items", 0)
+        
+        # Store yesterday's data in historical data
+        historical_data = old_data.get("historical_data", {})
+        historical_data[old_data.get("date", yesterday)] = {
+            "final_count": yesterday_count,
+            "badge_count": old_data.get("number_of_displayed_badge_today", 0),
+            "last_updated": old_data.get("last_updated")
+        }
+        
+        # Keep only last 7 days of historical data
+        dates_to_keep = []
+        for i in range(7):
+            date_to_keep = (datetime.now().date() - timedelta(days=i)).isoformat()
+            dates_to_keep.append(date_to_keep)
+        
+        historical_data = {k: v for k, v in historical_data.items() if k in dates_to_keep}
+    else:
+        historical_data = {}
+    
+    new_data = {
+        "date": today,
+        "number_of_filter_keywords_items": 0,
+        "yesterday_baseline": yesterday_count,
+        "number_of_displayed_badge_today": 0,
+        "baseline_set_time": datetime.now().isoformat(),
+        "last_updated": datetime.now().isoformat(),
+        "daily_updates": [],
+        "reset_info": {
+            "last_reset_date": today,
+            "auto_reset_enabled": True,
+            "reset_hour": 6
+        },
+        "historical_data": historical_data
+    }
+    
+    # Save the new data
+    save_filter_keywords_tracking(new_data)
+    print(f"✅ Filter keywords tracking reset for {today}, yesterday baseline: {yesterday_count}")
+    
+    return new_data
+
+def update_filter_keywords_tracking(current_count, is_badge_shown=False):
+    """Update filter keywords tracking with current count"""
+    try:
+        # Load current tracking data
+        tracking_data = load_filter_keywords_tracking()
+        
+        # Update current count and timestamp
+        tracking_data["number_of_filter_keywords_items"] = current_count
+        tracking_data["last_updated"] = datetime.now().isoformat()
+        
+        # Update badge count if badge is being shown
+        if is_badge_shown:
+            tracking_data["number_of_displayed_badge_today"] = current_count - tracking_data["yesterday_baseline"]
+        
+        # Add to daily updates log
+        current_time = datetime.now().strftime("%H:%M:%S")
+        update_entry = {
+            "time": current_time,
+            "count": current_count,
+            "badge_shown": is_badge_shown,
+            "new_items": current_count - tracking_data["yesterday_baseline"]
+        }
+        
+        # Keep only last 24 updates per day
+        tracking_data["daily_updates"].append(update_entry)
+        tracking_data["daily_updates"] = tracking_data["daily_updates"][-24:]
+        
+        # Save updated data
+        save_filter_keywords_tracking(tracking_data)
+        
+        return tracking_data
+        
+    except Exception as e:
+        print(f"⚠️ Error updating filter keywords tracking: {e}")
+        return None
+
+def get_filter_keywords_badge_info():
+    """Get badge information for filter keywords based on baseline comparison"""
+    try:
+        tracking_data = load_filter_keywords_tracking()
+        current_count = tracking_data["number_of_filter_keywords_items"]
+        yesterday_baseline = tracking_data["yesterday_baseline"]
+        
+        new_items_count = max(0, current_count - yesterday_baseline)
+        
+        return {
+            "current_count": current_count,
+            "yesterday_baseline": yesterday_baseline,
+            "new_items_count": new_items_count,
+            "badge_should_show": new_items_count > 0,
+            "badge_number": new_items_count,
+            "tracking_date": tracking_data["date"],
+            "last_updated": tracking_data["last_updated"],
+            "baseline_was_updated": tracking_data.get("baseline_set_time") is not None
+        }
+        
+    except Exception as e:
+        print(f"⚠️ Error getting filter keywords badge info: {e}")
+        return {
+            "current_count": 0,
+            "yesterday_baseline": 0,
+            "new_items_count": 0,
+            "badge_should_show": False,
+            "badge_number": 0,
+            "tracking_date": datetime.now().date().isoformat(),
+            "last_updated": None,
+            "baseline_was_updated": False,
+            "error": str(e)
+        }
 
 def update_daily_count(current_count):
     """Update today's count in daily history"""
@@ -954,17 +1129,32 @@ async def monitor_results():
             # Clean and validate results
             current_results = clean_and_validate_results(current_results)
             
-            # Step 3: Save latest results to JSON for API consistency
+            # Step 3: Update filter keywords tracking with current count
+            current_count = len(current_results)
+            badge_info = get_filter_keywords_badge_info()
+            is_badge_shown = badge_info["badge_should_show"]
+            
+            # Update tracking data
+            tracking_data = update_filter_keywords_tracking(current_count, is_badge_shown)
+            
+            print(f"📊 Filter Keywords Tracking Update:")
+            print(f"  - Current count: {current_count}")
+            print(f"  - Yesterday baseline: {badge_info['yesterday_baseline']}")
+            print(f"  - New items: {badge_info['new_items_count']}")
+            print(f"  - Badge shown: {is_badge_shown}")
+            
+            # Step 4: Save latest results to JSON for API consistency with baseline info
             latest_data = {
                 "results": current_results,
-                "total": len(current_results),
+                "total": current_count,
                 "last_updated": datetime.now().isoformat(),
                 "source": "live_url_monitoring",
-                "keywords": monitoring_keywords
+                "keywords": monitoring_keywords,
+                "baseline_info": badge_info
             }
             save_json_data(latest_data, LATEST_RESULTS_FILE)
             
-            # Step 4: Compare with previous results
+            # Step 5: Compare with previous results
             if previous_results:
                 changes = compare_results(current_results, previous_results)
                 
@@ -994,7 +1184,7 @@ async def monitor_results():
             else:
                 print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Monitoring initialized. No previous results to compare.")
             
-            # Step 5: Save comparison data persistently
+            # Step 6: Save comparison data persistently
             previous_results = current_results.copy()
             last_check_time = datetime.now().isoformat()
             
@@ -1094,7 +1284,10 @@ async def root():
             "/api/date-range": "Get current dynamic date range used in URLs",
             "/api/generate-urls": "Generate and save current URLs to text file",
             "/api/data-sync-status": "Check synchronization status between data sources",
-            "/api/force-sync": "Force synchronization of all data sources"
+            "/api/force-sync": "Force synchronization of all data sources",
+            "/api/filter-keywords-tracking": "Get current filter keywords tracking data",
+            "/api/filter-keywords-tracking/reset": "Reset filter keywords baseline for new day",
+            "/api/filter-keywords-tracking/set-baseline": "Manually set the baseline count"
         },
         "improvements": {
             "multi_url_support": "Fetch from multiple specialized URLs simultaneously",
@@ -1222,12 +1415,19 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
     # Ensure results are sorted by Ngày đăng tải descending for Filter Keywords
     all_results = _sort_results_by_posted_date_desc(all_results)
     
-    # Get baseline information using previous day's count
+    # Get filter keywords baseline information for badge logic
     current_count = len(all_results)
-    baseline_info = get_baseline_info(current_count)
+    baseline_info = get_filter_keywords_badge_info()
     
-    # Update today's count in daily history
-    update_daily_count(current_count)
+    # Update filter keywords tracking with current count
+    is_badge_shown = baseline_info["badge_should_show"]
+    update_filter_keywords_tracking(current_count, is_badge_shown)
+    
+    print(f"🔍 API Latest Results - Filter Keywords Tracking:")
+    print(f"  - Current count: {current_count}")
+    print(f"  - Yesterday baseline: {baseline_info['yesterday_baseline']}")
+    print(f"  - New items count: {baseline_info['new_items_count']}")
+    print(f"  - Badge should show: {is_badge_shown}")
     
     return {
         "results": all_results,
@@ -1752,6 +1952,80 @@ async def generate_urls_endpoint():
             "error": str(e),
             "urls": {},
             "filename": "N/A"
+        }
+
+@app.get("/api/filter-keywords-tracking")
+async def get_filter_keywords_tracking():
+    """Get current filter keywords tracking data"""
+    try:
+        tracking_data = load_filter_keywords_tracking()
+        badge_info = get_filter_keywords_badge_info()
+        
+        return {
+            "success": True,
+            "tracking_data": tracking_data,
+            "badge_info": badge_info,
+            "message": "Filter keywords tracking data retrieved successfully"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "tracking_data": None,
+            "badge_info": None
+        }
+
+@app.post("/api/filter-keywords-tracking/reset")
+async def reset_filter_keywords_baseline():
+    """Reset filter keywords tracking baseline for new day"""
+    try:
+        old_data = load_filter_keywords_tracking()
+        new_data = reset_filter_keywords_tracking_for_new_day(old_data)
+        
+        return {
+            "success": True,
+            "message": "Filter keywords baseline reset successfully",
+            "old_baseline": old_data.get("yesterday_baseline", 0),
+            "new_baseline": new_data.get("yesterday_baseline", 0),
+            "reset_date": new_data.get("date"),
+            "tracking_data": new_data
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "message": f"Failed to reset baseline: {e}"
+        }
+
+@app.post("/api/filter-keywords-tracking/set-baseline")
+async def set_filter_keywords_baseline(baseline_count: int = Query(..., description="Baseline count to set")):
+    """Manually set the baseline count for filter keywords"""
+    try:
+        tracking_data = load_filter_keywords_tracking()
+        tracking_data["yesterday_baseline"] = baseline_count
+        tracking_data["baseline_set_time"] = datetime.now().isoformat()
+        tracking_data["last_updated"] = datetime.now().isoformat()
+        
+        # Recalculate badge info
+        current_count = tracking_data["number_of_filter_keywords_items"]
+        new_items = max(0, current_count - baseline_count)
+        tracking_data["number_of_displayed_badge_today"] = new_items
+        
+        save_filter_keywords_tracking(tracking_data)
+        
+        return {
+            "success": True,
+            "message": f"Baseline set to {baseline_count}",
+            "baseline_count": baseline_count,
+            "current_count": current_count,
+            "new_items_count": new_items,
+            "tracking_data": tracking_data
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "message": f"Failed to set baseline: {e}"
         }
 
 @app.post("/api/force-sync")
