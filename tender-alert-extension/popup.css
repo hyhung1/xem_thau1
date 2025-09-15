@@ -131,7 +131,7 @@ body {
 }
 
 .results-count {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: #333;
 }
@@ -220,7 +220,8 @@ body {
 .result-meta {
   display: flex;
   gap: 12px;
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: bold;
   color: #666;
 }
 
@@ -285,7 +286,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: #666;
 }
 

@@ -1,4 +1,4 @@
-// Simplified Tender Monitor - Popup Script
+// Simplified Bid Monitor - Popup Script
 
 const DEFAULT_SERVER_URL = 'http://172.16.16.76:8200';
 let currentServerUrl = DEFAULT_SERVER_URL;
@@ -310,4 +310,4 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-console.log('Simplified Tender Monitor loaded');
+console.log('Simplified Bid Monitor loaded');
