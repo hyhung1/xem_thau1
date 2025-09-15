@@ -81,8 +81,8 @@ def generate_vietsovpetro_urls():
     # Order matters for combined results - electronics_telecom first, then platform, then ip_phone
     return {
         "electronics_telecom": f"https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire%2Cb%C3%A1o+ch%C3%A1y&sfrom=18%2F08%2F2025&sto={current_date_encoded}{base_params}",
-        "platform": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2CTNHA%2CKNTN%2CKNT&sfrom=05%2F09%2F2025&sto={current_date_encoded}{base_params}",
-        "ip_phone": f"https://dauthau.asia/thongbao/moithau/?q=%C4%91i%E1%BB%87n+tho%E1%BA%A1i&sfrom=15%2F08%2F2025&sto={current_date_encoded}{base_params}",
+        "platform": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2CTNHA%2CKNTN%2CKNT&sfrom=11%2F09%2F2025&sto={current_date_encoded}{base_params}",
+        "ip_phone": f"https://dauthau.asia/thongbao/moithau/?q=%C4%91i%E1%BB%87n+tho%E1%BA%A1i%2Cli%C3%AAn+l%E1%BA%A1c&sfrom=26%2F08%2F2025&sto={current_date_encoded}{base_params}",
         "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom={current_date_encoded}&sto={current_date_encoded}{base_params}"
     }
 
