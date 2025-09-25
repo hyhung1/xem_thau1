@@ -1,118 +1,265 @@
 # -*- coding: utf-8 -*-
 """
-Scrape TBMT (dauthau.asia) -> JSON có thêm mã TBMT (IB........-..)
-Yêu cầu: pip install requests beautifulsoup4 lxml
+Trích danh sách 'Thông báo đấu thầu' trên https://tender.vietsov.com.vn/Pages/Home.aspx
+và lưu ra 3 JSON:
+- vsp_tenders_all.json: tất cả gói thầu
+- vsp_tenders_today.json: gói có ngày 'từ' hoặc 'đến' trùng hôm nay (UTC+7)
+- vsp_tenders_keywords.json: gói chứa bất kỳ từ khóa chỉ định (so khớp bỏ dấu, không phân biệt hoa/thường)
+
+Các trường mỗi bản ghi:
+- ma_tbmht: mã bắt đầu bằng DV- hoặc VT- (trích từ tiêu đề)
+- noi_dung: tiêu đề/nội dung gói
+- thoi_gian_sua_tbmht: mốc 'từ' trong dòng "Thời gian bán HSMT từ: ... đến: ..."
+- thoi_diem_dong_thau: mốc 'đến' trong dòng "Thời gian bán HSMT từ: ... đến: ..."
+
+Yêu cầu:
+    pip install requests beautifulsoup4 lxml
 """
 
 import re
 import json
+import sys
+import time
+import unicodedata
+from typing import List, Dict, Optional
+from datetime import datetime, timedelta, timezone
+
 import requests
 from bs4 import BeautifulSoup
 
-URL = ("https://dauthau.asia/thongbao/moithau/?q=Thi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u&type_search=1&type_info=1"
-       "&type_info3=1&ketqua_luachon_tochuc_dgts=0&sfrom=20%2F08%2F2025&sto=05%2F09%2F2025&is_advance=1"
-       "&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0"
-       "&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0"
-       "&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1"
-       "&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1")
+URL = "https://tender.vietsov.com.vn/Pages/Home.aspx"
 
-OUTPUT_JSON = "moi_thau_ab.json"
+OUT_ALL = "vsp_tenders_all.json"
+OUT_TODAY = "vsp_tenders_today.json"
+OUT_KEYWORDS = "vsp_tenders_keywords.json"
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                  "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0 Safari/537.36"
-}
+# Regex tìm mã gói thầu bắt đầu bằng DV- hoặc VT-
+RE_MA = re.compile(r"\b(?:(DV|VT)-[0-9A-Za-z./-]+)", re.UNICODE)
 
-def find_tbmt_table(soup: BeautifulSoup):
-    """Tìm bảng có các tiêu đề chứa 'GÓI THẦU', 'NGÀY ĐĂNG TẢI', 'ĐÓNG THẦU'."""
-    for table in soup.select("table"):
-        ths = [th.get_text(strip=True).upper() for th in table.select("thead th")]
-        if not ths:
-            ths = [th.get_text(strip=True).upper() for th in table.select("tr th")]
-        if {"GÓI THẦU", "NGÀY ĐĂNG TẢI", "ĐÓNG THẦU"} <= set(ths):
-            idx = {name: ths.index(name) for name in ["GÓI THẦU", "NGÀY ĐĂNG TẢI", "ĐÓNG THẦU"]}
-            return table, idx
-    return None, None
+# Regex bắt nhóm thời gian "từ ... đến ..."
+RE_TIME = re.compile(
+    r"Thời\s*gia?n\s*bán\s*HSMT\s*từ:\s*(.*?)\s*đến:\s*(.*)",
+    re.IGNORECASE | re.UNICODE,
+)
 
-# regex nhận diện mã TBMT kiểu IB2500330944-02 (đuôi -02 có/không đều được)
-RE_IB_ANYWHERE = re.compile(r"IB\d{10}(?:-\d+)?", flags=re.I)
+# Bóc ngày dd/mm/yyyy trong chuỗi (dự phòng nếu parse datetime không được)
+RE_DATE = re.compile(r"(\d{1,2}/\d{1,2}/\d{4})")
 
-# Các pattern để nhận diện dòng "mã" (không phải tên gói)
-RE_IB_LINE = re.compile(r"^\(?\s*IB\d{10}(?:-\d+)?\s*\)?$", flags=re.I)
-RE_DVN_LINE = re.compile(r"^\(?\s*DVN[-A-Z0-9/_.()]+?\s*\)?$", flags=re.I)
+# Danh sách từ khóa (bạn đưa)
+RAW_KEYWORDS = [
+    "Kình Ngư Trắng Nam", "KNT", "KNTN",
+    "Thiên Nga Hải Âu", "TNHA",
+    "liên lạc", "telecom", "điện thoại",
+    "CCTV", "Radio", "truyền dẫn",
+    "fire", "báo cháy",
+]
 
-def is_code_line(s: str) -> bool:
-    return bool(RE_IB_LINE.match(s)) or bool(RE_DVN_LINE.match(s))
+def vn_tz():
+    # UTC+7 cho VN; không cần zoneinfo (hoạt động tốt từ Python 3.8)
+    return timezone(timedelta(hours=7))
 
-def normalize_space(s: str) -> str:
-    s = re.sub(r"\s+", " ", s, flags=re.UNICODE)
-    return s.lstrip("_–-• ").strip()
+def normalize_no_accent(s: str) -> str:
+    """Bỏ dấu tiếng Việt, chuyển lower để so khớp không dấu/không phân biệt hoa thường."""
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return s.lower()
 
-def extract_ma_tbmt(td) -> str:
-    """Trích mã TBMT (IB...) từ cột GÓI THẦU (ưu tiên text, fallback href/thẻ con)."""
-    text = td.get_text(" ", strip=True)
-    m = RE_IB_ANYWHERE.search(text)
-    if m:
-        return m.group(0).upper()
-    # Fallback: tìm trong href/title của các thẻ a
-    for a in td.select("a[href]"):
-        src = (a.get_text(" ", strip=True) or "") + " " + (a.get("href") or "") + " " + (a.get("title") or "")
-        m = RE_IB_ANYWHERE.search(src)
-        if m:
-            return m.group(0).upper()
-    return ""
+KEYWORDS_NORM = [normalize_no_accent(k) for k in RAW_KEYWORDS]
 
-def extract_ten_goi(td) -> str:
+def fetch_html(url: str, retries: int = 3, timeout: int = 20) -> str:
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/120.0.0.0 Safari/537.36"
+        ),
+        "Accept-Language": "vi,vi-VN;q=0.9,en;q=0.8",
+    }
+    last_err = None
+    for _ in range(retries):
+        try:
+            resp = requests.get(url, headers=headers, timeout=timeout)
+            resp.raise_for_status()
+            resp.encoding = resp.apparent_encoding or "utf-8"
+            return resp.text
+        except Exception as e:
+            last_err = e
+            time.sleep(1.0)
+    raise SystemExit(f"Không thể tải trang: {last_err}")
+
+def extract_ma_tbmht(text: str) -> Optional[str]:
+    """Tìm mã gói bắt đầu bằng DV- hoặc VT- trong tiêu đề."""
+    m = RE_MA.search(text or "")
+    if not m:
+        return None
+    code = m.group(0).strip()
+    return code.rstrip(").,;")
+
+def parse_time_range_node(text_node) -> Optional[tuple]:
     """
-    Lấy tên gói thầu ổn định:
-    - Lấy theo dòng
-    - Bỏ các dòng là mã (IB..., DVN-VT...)
-    - Ưu tiên dòng có chữ thường/TV; lấy dòng dài nhất để tránh mảnh vụn như "/3164)"
+    Nhận vào một text node/parent text có chứa 'Thời gian bán HSMT ...'
+    Trả về (tg_tu, tg_den) dạng string nguyên gốc nếu khớp, ngược lại None.
     """
-    raw = td.get_text(separator="\n", strip=True)
-    lines = [normalize_space(ln) for ln in raw.split("\n") if ln.strip()]
-    cand = [ln for ln in lines if ln and not is_code_line(ln)]
-    cand_lower = [ln for ln in cand if re.search(r"[a-zà-ỹ]", ln, flags=re.IGNORECASE)]
-    if cand_lower:
-        return max(cand_lower, key=len)
-    return max(cand, key=len) if cand else ""
+    raw = " ".join(text_node.split()) if isinstance(text_node, str) else ""
+    m = RE_TIME.search(raw)
+    if not m and hasattr(text_node, "parent"):
+        parent_text = " ".join(text_node.parent.get_text(separator=" ").split())
+        m = RE_TIME.search(parent_text)
+    if not m:
+        return None
+    tg_tu = m.group(1).strip()
+    tg_den = m.group(2).strip()
+    return tg_tu, tg_den
 
-def scrape_to_json(url: str, out_json: str):
-    resp = requests.get(url, headers=HEADERS, timeout=30)
-    resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "lxml")
+def parse_tenders(html: str) -> List[Dict[str, Optional[str]]]:
+    soup = BeautifulSoup(html, "lxml")
+    time_nodes = soup.find_all(
+        string=lambda s: isinstance(s, str) and "Thời" in s and "HSMT" in s
+    )
 
-    table, idx = find_tbmt_table(soup)
-    if not table:
-        raise RuntimeError("Không tìm thấy bảng 'THÔNG BÁO MỜI THẦU' có các cột yêu cầu.")
-
-    rows = table.select("tbody tr")
     results = []
-    for tr in rows:
-        tds = tr.find_all("td")
-        if len(tds) < max(idx.values()) + 1:
+    seen = set()
+
+    for s in time_nodes:
+        parsed = parse_time_range_node(s)
+        if not parsed:
+            continue
+        tg_tu, tg_den = parsed
+
+        # Lấy tiêu đề gói từ thẻ <a> gần nhất phía trước
+        a_tag = s.find_previous("a")
+        title = a_tag.get_text(strip=True) if (a_tag and a_tag.get_text(strip=True)) else None
+        if not title:
+            prev_block = s.find_previous(["p", "div", "li", "span"])
+            title = prev_block.get_text(strip=True) if prev_block else None
+        if not title:
             continue
 
-        ma_tbmt  = extract_ma_tbmt(tds[idx["GÓI THẦU"]])
-        ten_goi  = extract_ten_goi(tds[idx["GÓI THẦU"]])
-        ngay_dang = normalize_space(tds[idx["NGÀY ĐĂNG TẢI"]].get_text(" ", strip=True))
-        dong_thau = normalize_space(tds[idx["ĐÓNG THẦU"]].get_text(" ", strip=True))
+        # Chống trùng
+        key = (title, tg_tu, tg_den)
+        if key in seen:
+            continue
+        seen.add(key)
 
-        if ten_goi or ma_tbmt:
-            results.append({
-                "ma_tbmt": ma_tbmt,                  # <-- THÊM TRƯỜNG NÀY
-                "noi_dung": ten_goi,
-                "ngay_dang_tai": ngay_dang,
-                "ngay_dong_thau": dong_thau
-            })
+        ma = extract_ma_tbmht(title)
+        results.append(
+            {
+                "ma_tbmht": ma,
+                "noi_dung": title,
+                "thoi_gian_sua_tbmht": tg_tu,
+                "thoi_diem_dong_thau": tg_den,
+            }
+        )
+    return results
 
-    if not results:
-        raise RuntimeError("Không trích được dòng nào. Có thể trang yêu cầu đăng nhập hoặc cấu trúc HTML thay đổi.")
+# ==== Xử lý 'Hôm nay' ====
 
-    with open(out_json, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
+def parse_vn_datetime(dt_str: str) -> Optional[datetime]:
+    """
+    Parse chuỗi thời gian kiểu 'dd/mm/yyyy HH:MM:SS SA/CH' hoặc 'dd/mm/yyyy HH:MM SA/CH'
+    Trả về datetime (UTC+7), nếu không parse được trả None.
+    """
+    if not dt_str:
+        return None
+    s = dt_str.strip()
 
-    print(f"Đã lưu {len(results)} item vào: {out_json}")
+    # Chuẩn hóa: thay SA -> AM, CH -> PM để dễ parse
+    s = s.replace(" SA", " AM").replace(" CH", " PM")
+    s = s.replace("sa", " AM").replace("ch", " PM")
+
+    # Thử nhiều pattern
+    patterns = [
+        "%d/%m/%Y %I:%M:%S %p",  # 12-giờ có giây
+        "%d/%m/%Y %I:%M %p",     # 12-giờ không giây
+        "%d/%m/%Y %H:%M:%S",     # 24-giờ có giây
+        "%d/%m/%Y %H:%M",        # 24-giờ không giây
+        "%d/%m/%Y",              # chỉ ngày
+    ]
+    for fmt in patterns:
+        try:
+            dt = datetime.strptime(s, fmt)
+            # Gắn tz VN
+            return dt.replace(tzinfo=vn_tz())
+        except Exception:
+            continue
+    return None
+
+def is_same_date_vn(dt_str: str, day: datetime) -> bool:
+    """
+    So sánh phần "ngày" của dt_str với day (đã có tz VN).
+    Fallback: nếu không parse được, so khớp theo regex dd/mm/yyyy.
+    """
+    dt = parse_vn_datetime(dt_str)
+    if dt:
+        return dt.date() == day.date()
+
+    # fallback: trích dd/mm/yyyy trong chuỗi
+    m = RE_DATE.search(dt_str or "")
+    if m:
+        d, mth, y = m.group(1).split("/")
+        try:
+            d0 = datetime(int(y), int(mth), int(d), tzinfo=vn_tz())
+            return d0.date() == day.date()
+        except Exception:
+            return False
+    return False
+
+def filter_today(items: List[Dict[str, Optional[str]]], today_dt: datetime) -> List[Dict[str, Optional[str]]]:
+    """Giữ các gói có ngày 'từ' hoặc 'đến' trùng hôm nay theo VN (UTC+7)."""
+    out = []
+    for it in items:
+        tu = it.get("thoi_gian_sua_tbmht") or ""
+        den = it.get("thoi_diem_dong_thau") or ""
+        if is_same_date_vn(tu, today_dt) or is_same_date_vn(den, today_dt):
+            out.append(it)
+    return out
+
+# ==== Lọc theo từ khóa (bỏ dấu, không phân biệt hoa/thường) ====
+
+def match_keywords(item: Dict[str, Optional[str]]) -> bool:
+    hay = " ".join(
+        x for x in [item.get("noi_dung") or "", item.get("ma_tbmht") or ""]
+    )
+    norm = normalize_no_accent(hay)
+    return any(k in norm for k in KEYWORDS_NORM)
+
+def filter_by_keywords(items: List[Dict[str, Optional[str]]]) -> List[Dict[str, Optional[str]]]:
+    return [it for it in items if match_keywords(it)]
+
+# ==== Ghi tệp JSON ====
+
+def write_json(path: str, data) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+def main():
+    html = fetch_html(URL)
+    all_items = parse_tenders(html)
+
+    # Hôm nay theo giờ VN
+    now_vn = datetime.now(vn_tz())
+    today_items = filter_today(all_items, now_vn)
+
+    # Theo từ khóa
+    keyword_items = filter_by_keywords(all_items)
+
+    write_json(OUT_ALL, all_items)
+    write_json(OUT_TODAY, today_items)
+    write_json(OUT_KEYWORDS, keyword_items)
+
+    print(f"Đã lưu {len(all_items)} gói vào {OUT_ALL}")
+    print(f"Hôm nay có {len(today_items)} gói -> {OUT_TODAY}")
+    print(f"Gói khớp từ khóa: {len(keyword_items)} -> {OUT_KEYWORDS}")
+
+    # In thử 1-2 dòng mẫu cho mỗi nhóm
+    for label, arr in [("ALL", all_items), ("TODAY", today_items), ("KEYWORDS", keyword_items)]:
+        print(f"\n== {label} (preview) ==")
+        for row in arr[:2]:
+            print(row)
 
 if __name__ == "__main__":
-    scrape_to_json(URL, OUTPUT_JSON)
+    try:
+        main()
+    except Exception as exc:
+        print(f"Lỗi: {exc}", file=sys.stderr)
+        sys.exit(1)

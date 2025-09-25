@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Backend API for tender search from dauthau.asia
-Provides search functionality for Vietsovpetro and other companies
+Backend API for tender search from tender.vietsov.com.vn
+Provides search functionality using the production vietsov scraper with text node parsing
 """
 
 import re
@@ -65,75 +65,16 @@ async def shutdown_event():
             print(f"⚠️ Monitoring stop status: {result['status']}")
 
 # Base URL for search  
-BASE_URL = "https://dauthau.asia/thongbao/moithau/"
+# NEW: Using tender.vietsov.com.vn as primary source via new scraper
+TENDER_PRIMARY_URL = "https://tender.vietsov.com.vn/Pages/Home.aspx"
 
-def get_current_date_for_url():
-    """Get current date formatted for URL (DD%2FMM%2FYYYY)"""
-    current_date = datetime.now()
-    return current_date.strftime("%d%%2F%m%%2F%Y")
-
-def generate_vietsovpetro_urls():
-    """Generate URLs with dynamic end dates and fixed start dates"""
-    current_date_encoded = get_current_date_for_url()
-    
-    base_params = f"&type_search=1&type_info=1&type_info3=1&ketqua_luachon_tochuc_dgts=0&is_advance=1&is_province=0&is_kqlcnt=0&q2=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&type_choose_id=0&type_choose_id=0&search_idprovincekq=1&search_idprovince_khtt=1&goods_2=0&searchkind=0&type_view_open=0&sl_nhathau=0&sl_nhathau_cgtt=0&search_idprovince=1&type_org=1&goods=0&cat=0&keyword_id_province=0&search_keyword_id_province=1&oda=0&khlcnt=0&search_rq_province=-1&search_rq_province=1&rq_form_value=0&searching=1"
-    
-    # Order matters for combined results - electronics_telecom first, then platform, then ip_phone
-    return {
-        "electronics_telecom": f"https://dauthau.asia/thongbao/moithau/?q=cctv%2Cradio%2Ctruy%E1%BB%81n+d%E1%BA%ABn%2Cfire%2Cb%C3%A1o+ch%C3%A1y&sfrom=18%2F08%2F2025&sto={current_date_encoded}{base_params}",
-        "platform": f"https://dauthau.asia/thongbao/moithau/?q=K%C3%ACnh+Ng%C6%B0+Tr%E1%BA%AFng+Nam%2CThi%C3%AAn+Nga+H%E1%BA%A3i+%C3%82u%2CTNHA%2CKNTN%2CKNT&sfrom=11%2F09%2F2025&sto={current_date_encoded}{base_params}",
-        "ip_phone": f"https://dauthau.asia/thongbao/moithau/?q=%C4%91i%E1%BB%87n+tho%E1%BA%A1i%2Cli%C3%AAn+l%E1%BA%A1c&sfrom=26%2F08%2F2025&sto={current_date_encoded}{base_params}",
-        "vietsovpetro_direct": f"https://dauthau.asia/thongbao/moithau/?q=Li%C3%AAn+doanh+Vi%E1%BB%87t-Nga+Vietsovpetro&sfrom={current_date_encoded}&sto={current_date_encoded}{base_params}"
-    }
-
-def save_urls_to_file(urls: Dict[str, str], filename: str = None) -> bool:
-    """Save generated URLs to a text file with timestamps"""
-    try:
-        if filename is None:
-            filename = GENERATED_URLS_FILE
-            
-        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        current_date_readable = get_current_date_for_url().replace('%2F', '/')
-        
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write(f"# Generated URLs for Tender Search\n")
-            f.write(f"# Generated at: {current_time}\n")
-            f.write(f"# Current end date: {current_date_readable}\n")
-            f.write(f"# Total URLs: {len(urls)}\n")
-            f.write("=" * 80 + "\n\n")
-            
-            for source_name, url in urls.items():
-                f.write(f"# Source: {source_name.replace('_', ' ').title()}\n")
-                f.write(f"{url}\n\n")
-            
-            f.write("=" * 80 + "\n")
-            f.write(f"# End of file - Generated at {current_time}\n")
-        
-        print(f"✅ URLs saved to {filename}")
-        return True
-        
-    except Exception as e:
-        print(f"❌ Error saving URLs to {filename}: {e}")
-        return False
-
-# Dynamic URLs that auto-update end dates based on current date
-def get_vietsovpetro_urls():
-    """Get current URLs with up-to-date end dates"""
-    urls = generate_vietsovpetro_urls()
-    save_urls_to_file(urls)  # Save URLs to text file
-    return urls
-
-# Output files for tender data from multiple URLs - JSON format only
+# Output files for tender data - JSON format only (cleaned up - removed legacy dauthau.asia files)
 OUTPUT_FILES = {
-    "platform": "data/platform_data.json",                   # Platform (formerly security/fire systems)
-    "electronics_telecom": "data/telecom_data.json",         # Electronics/telecom  
-    "ip_phone": "data/ip_phone_data.json",                   # IP Phone/telecom systems
     "vietsovpetro_direct": "data/vsp_daily_data.json",       # Direct Vietsovpetro search
     "combined": "data/combined_data.json"
 }
 
 # Additional output files
-GENERATED_URLS_FILE = "data/generated_urls.txt"  # File to store generated URLs with timestamps
 OUTPUT_JSON = OUTPUT_FILES["combined"]  # Main JSON output file
 
 # Headers to avoid being blocked
@@ -149,19 +90,19 @@ previous_results = []
 change_alerts = []
 last_check_time = None
 monitoring_keywords = [
-    "Liên doanh Việt-Nga Vietsovpetro",
-    "Kình Ngư Trắng Nam", "KNT", "KNTN",
-    "Thiên Nga Hải Âu", "TNHA", 
-    "liên lạc", "telecom", "điện thoại",
-    "CCTV", "Radio", "truyền dẫn",
-    "fire", "báo cháy"
+    "Kình Ngư Trắng Nam", "KNT", "KNTN",      # Specific project names
+    "Thiên Nga Hải Âu", "TNHA",              # Specific project names
+    "liên lạc", "telecom", "điện thoại",      # Communication technology
+    "CCTV", "Radio", "truyền dẫn",            # Technical equipment
+    "fire", "báo cháy"                        # Safety systems
+    # Removed: "Liên doanh Việt-Nga Vietsovpetro" (too broad - matches all company references)
 ]
-MONITORING_INTERVAL = 20  # Check every 20 seconds for better auto-sync
+MONITORING_INTERVAL = 300  # Check every 300 seconds (5 minutes) for optimized performance
 
 # Persistent storage files
 COMPARISON_DATA_FILE = "data/comparison_data.json"
 LATEST_RESULTS_FILE = "data/latest_results.json"
-BASELINE_COUNT_FILE = "data/baseline_count.json"
+# BASELINE_COUNT_FILE = "data/baseline_count.json"  # REMOVED: Unused baseline tracking (functions never called)
 FILTER_KEYWORDS_TRACKING_FILE = "data/filter_keywords_tracking.json"
 
 def clean_text(s: str) -> str:
@@ -169,37 +110,9 @@ def clean_text(s: str) -> str:
     s = re.sub(r"\s+", " ", s or "").strip()
     return s
 
-def load_baseline_data():
-    """Load daily count history from file"""
-    try:
-        if os.path.exists(BASELINE_COUNT_FILE):
-            with open(BASELINE_COUNT_FILE, 'r', encoding='utf-8') as f:
-                return json.load(f)
-    except Exception as e:
-        print(f"⚠️ Error loading baseline data: {e}")
-    
-    # Default baseline data with daily history
-    today = datetime.now().date().isoformat()
-    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
-    
-    return {
-        "daily_counts": {
-            yesterday: 15,  # Yesterday's count for testing (11/09)
-            today: 0        # Today's count (will be updated)
-        },
-        "created_date": datetime.now().isoformat()
-    }
-
-def save_baseline_data(data):
-    """Save baseline count data to file"""
-    try:
-        os.makedirs(os.path.dirname(BASELINE_COUNT_FILE), exist_ok=True)
-        with open(BASELINE_COUNT_FILE, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-        return True
-    except Exception as e:
-        print(f"⚠️ Error saving baseline data: {e}")
-        return False
+# REMOVED: Unused baseline functions - never called anywhere in the codebase
+# def load_baseline_data():
+# def save_baseline_data(data):
 
 def load_filter_keywords_tracking():
     """Load filter keywords tracking data from file"""
@@ -256,21 +169,26 @@ def save_filter_keywords_tracking(data):
         return False
 
 def reset_filter_keywords_tracking_for_new_day(old_data=None):
-    """Reset tracking data for a new day, preserving yesterday's count as baseline"""
+    """Reset tracking data for a new day, preserving yesterday's FINAL count as baseline"""
     today = datetime.now().date().isoformat()
     yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
     
-    # Get yesterday's final count from old data if available
-    yesterday_count = 0
-    if old_data:
-        yesterday_count = old_data.get("number_of_filter_keywords_items", 0)
+    # Get yesterday's FINAL count from old data if available
+    yesterday_final_count = 0
+    if old_data and old_data.get("date"):
+        # Use the FINAL count from yesterday (the last count recorded that day)
+        yesterday_final_count = old_data.get("number_of_filter_keywords_items", 0)
+        old_date = old_data.get("date")
+        
+        print(f"📅 New day reset: {old_date} final count was {yesterday_final_count}")
         
         # Store yesterday's data in historical data
         historical_data = old_data.get("historical_data", {})
-        historical_data[old_data.get("date", yesterday)] = {
-            "final_count": yesterday_count,
+        historical_data[old_date] = {
+            "final_count": yesterday_final_count,
             "badge_count": old_data.get("number_of_displayed_badge_today", 0),
-            "last_updated": old_data.get("last_updated")
+            "last_updated": old_data.get("last_updated"),
+            "daily_updates_count": len(old_data.get("daily_updates", []))
         }
         
         # Keep only last 7 days of historical data
@@ -282,11 +200,13 @@ def reset_filter_keywords_tracking_for_new_day(old_data=None):
         historical_data = {k: v for k, v in historical_data.items() if k in dates_to_keep}
     else:
         historical_data = {}
+        yesterday_final_count = 0  # First day: no previous data, so baseline is 0
+        print(f"📅 First day setup: No previous data found, baseline will be 0")
     
     new_data = {
         "date": today,
-        "number_of_filter_keywords_items": 0,
-        "yesterday_baseline": yesterday_count,
+        "number_of_filter_keywords_items": 0,  # Will be updated with first check
+        "yesterday_baseline": yesterday_final_count,  # Yesterday's FINAL count
         "number_of_displayed_badge_today": 0,
         "baseline_set_time": datetime.now().isoformat(),
         "last_updated": datetime.now().isoformat(),
@@ -294,14 +214,17 @@ def reset_filter_keywords_tracking_for_new_day(old_data=None):
         "reset_info": {
             "last_reset_date": today,
             "auto_reset_enabled": True,
-            "reset_hour": 6
+            "reset_hour": 6,
+            "baseline_explanation": f"Baseline is yesterday's final count: {yesterday_final_count}"
         },
         "historical_data": historical_data
     }
     
     # Save the new data
     save_filter_keywords_tracking(new_data)
-    print(f"✅ Filter keywords tracking reset for {today}, yesterday baseline: {yesterday_count}")
+    print(f"✅ Filter keywords tracking reset for {today}")
+    print(f"📊 Yesterday's final count (new baseline): {yesterday_final_count}")
+    print(f"🏷️ Badge will show: current_count - {yesterday_final_count}")
     
     return new_data
 
@@ -375,75 +298,27 @@ def get_filter_keywords_badge_info():
             "error": str(e)
         }
 
-def update_daily_count(current_count):
-    """Update today's count in daily history"""
-    baseline_data = load_baseline_data()
-    today = datetime.now().date().isoformat()
-    
-    # Ensure daily_counts exists
-    if "daily_counts" not in baseline_data:
-        baseline_data["daily_counts"] = {}
-    
-    # Update today's count
-    baseline_data["daily_counts"][today] = current_count
-    
-    # Clean old entries (keep only last 7 days)
-    cutoff_date = datetime.now().date() - timedelta(days=7)
-    baseline_data["daily_counts"] = {
-        date: count for date, count in baseline_data["daily_counts"].items()
-        if datetime.fromisoformat(date).date() >= cutoff_date
-    }
-    
-    if save_baseline_data(baseline_data):
-        print(f"📊 Updated today's count: {current_count} items")
-        return True
-    return False
-
-def get_baseline_info(current_count):
-    """Get previous day's count as baseline and calculate new items"""
-    baseline_data = load_baseline_data()
-    daily_counts = baseline_data.get("daily_counts", {})
-    
-    today = datetime.now().date().isoformat()
-    yesterday = (datetime.now().date() - timedelta(days=1)).isoformat()
-    
-    # Use yesterday's count as baseline
-    baseline_count = daily_counts.get(yesterday, 0)
-    
-    # If no yesterday data, use 0 (everything is new)
-    if baseline_count == 0 and len(daily_counts) > 0:
-        # Use the most recent available count
-        sorted_dates = sorted(daily_counts.keys(), reverse=True)
-        baseline_count = daily_counts.get(sorted_dates[0], 0)
-    
-    # Calculate new items
-    new_items_count = max(0, current_count - baseline_count)
-    
-    return {
-        "baseline_count": baseline_count,
-        "baseline_date": yesterday,
-        "new_items_count": new_items_count,
-        "today_count": current_count,
-        "daily_counts": daily_counts
-    }
+# REMOVED: Unused baseline functions - never called anywhere in the codebase
+# def update_daily_count(current_count):
+# def get_baseline_info(current_count):
 
 def normalize_space(s: str) -> str:
-    """Normalize spaces like in ab3.py/ab33.py"""
+    """Normalize spaces for consistent text processing"""
     s = re.sub(r"\s+", " ", s, flags=re.UNICODE)
     # Remove leading decoration characters
     s = s.lstrip("_–-• ").strip()
     return s
 
-# Pattern matching for tender codes (from ab3.py/ab33.py)
+# Pattern matching for tender codes
 RE_IB = re.compile(r"^\(?\s*IB\d{10}(?:-\d+)?\s*\)?$", flags=re.I)
 RE_DVN = re.compile(r"^\(?\s*DVN[-A-Z0-9/_.()]+?\s*\)?$", flags=re.I)
 
 def is_code_line(s: str) -> bool:
-    """Check if a line is a tender code (from ab3.py/ab33.py)"""
+    """Check if a line is a tender code"""
     return bool(RE_IB.match(s)) or bool(RE_DVN.match(s))
 
 def find_tbmt_table(soup: BeautifulSoup):
-    """Find table with TBMT headers like in ab3.py/ab33.py"""
+    """Find table with TBMT headers for tender data extraction"""
     for table in soup.select("table"):
         ths = [th.get_text(strip=True).upper() for th in table.select("thead th")]
         if not ths:
@@ -454,7 +329,7 @@ def find_tbmt_table(soup: BeautifulSoup):
     return None, None
 
 def extract_ten_goi(td) -> str:
-    """Extract tender package name from table cell (from ab3.py/ab33.py)"""
+    """Extract tender package name from table cell"""
     raw = td.get_text(separator="\n", strip=True)
     lines = [normalize_space(ln) for ln in raw.split("\n") if ln.strip()]
 
@@ -470,11 +345,11 @@ def extract_ten_goi(td) -> str:
     # Fallback: choose longest remaining line
     return max(cand, key=len) if cand else ""
 
-# regex nhận diện mã TBMT kiểu IB2500330944-02 (đuôi -02 có/không đều được) - từ ab33.py
+# regex nhận diện mã TBMT kiểu IB2500330944-02 (đuôi -02 có/không đều được)
 RE_IB_ANYWHERE = re.compile(r"IB\d{10}(?:-\d+)?", flags=re.I)
 
 def extract_ma_tbmt(td) -> str:
-    """Trích mã TBMT (IB...) từ cột GÓI THẦU (ưu tiên text, fallback href/thẻ con) - từ ab33.py"""
+    """Trích mã TBMT (IB...) từ cột GÓI THẦU (ưu tiên text, fallback href/thẻ con)"""
     text = td.get_text(" ", strip=True)
     m = RE_IB_ANYWHERE.search(text)
     if m:
@@ -487,47 +362,10 @@ def extract_ma_tbmt(td) -> str:
             return m.group(0).upper()
     return ""
 
-def scrape_to_json_ab_style(url: str) -> List[Dict]:
-    """Scrape tender data like ab3.py/ab33.py and return as JSON list"""
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=30)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "lxml")
-
-        table, idx = find_tbmt_table(soup)
-        if not table:
-            print(f"No TBMT table found for URL: {url[:100]}...")
-            return []
-
-        rows = table.select("tbody tr")
-        results = []
-        for tr in rows:
-            tds = tr.find_all("td")
-            if len(tds) < max(idx.values()) + 1:
-                continue
-
-            # Extract ma_tbmt (tender code) like ab33.py
-            ma_tbmt = extract_ma_tbmt(tds[idx["GÓI THẦU"]])
-            ten_goi = extract_ten_goi(tds[idx["GÓI THẦU"]])
-            ngay_dang = normalize_space(tds[idx["NGÀY ĐĂNG TẢI"]].get_text(" ", strip=True))
-            dong_thau = normalize_space(tds[idx["ĐÓNG THẦU"]].get_text(" ", strip=True))
-
-            if ten_goi or ma_tbmt:
-                results.append({
-                    "ma_tbmt": ma_tbmt,                  # NEW: Real tender code
-                    "noi_dung": ten_goi,
-                    "ngay_dang_tai": ngay_dang,
-                    "ngay_dong_thau": dong_thau
-                })
-
-        return results
-        
-    except Exception as e:
-        print(f"Error scraping from {url[:100]}...: {e}")
-        return []
+# Removed: scrape_to_json_ab_style function - no longer using dauthau.asia URLs
 
 def save_json_tender_data(data: List[Dict], filename: str) -> bool:
-    """Save tender data to JSON file in ab3.py/ab33.py format"""
+    """Save tender data to JSON file in vietsov scraper format"""
     try:
         with open(filename, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
@@ -537,7 +375,7 @@ def save_json_tender_data(data: List[Dict], filename: str) -> bool:
         return False
 
 def load_json_tender_data(filename: str) -> List[Dict]:
-    """Load tender data from JSON file in ab3.py/ab33.py format"""
+    """Load tender data from JSON file in vietsov scraper format"""
     try:
         if not os.path.exists(filename):
             return []
@@ -560,40 +398,109 @@ def load_json_tender_data(filename: str) -> List[Dict]:
 
 # Removed fetch_titles_ab_style - using JSON extraction only
 
+def get_vietnam_current_date():
+    """Get current date in Vietnam timezone (UTC+7)"""
+    from datetime import timezone, timedelta
+    vietnam_tz = timezone(timedelta(hours=7))
+    vietnam_now = datetime.now(vietnam_tz)
+    return vietnam_now.date()
+
+def filter_tenders_by_today(tenders: List[Dict]) -> List[Dict]:
+    """Filter tenders to show only tenders posted today - using thoi_gian_sua_tbmht only"""
+    vietnam_today = get_vietnam_current_date()
+    today_str = vietnam_today.strftime("%d/%m/%Y")
+    
+    filtered_tenders = []
+    print(f"📅 Filtering tenders for POSTING DATE today: {today_str} (Vietnam timezone)")
+    
+    for tender in tenders:
+        # ONLY check posting date - handle both vietsov scraper and backend field names
+        posting_date = tender.get("thoi_gian_sua_tbmt", "") or tender.get("thoi_gian_sua_tbmht", "")
+        
+        # Check if posting date contains today's date
+        if today_str in posting_date:
+            filtered_tenders.append(tender)
+            print(f"✅ Posted today: {tender.get('ma_tbmt', 'N/A')} - {posting_date}")
+    
+    print(f"📊 Found {len(filtered_tenders)} tenders POSTED today from {len(tenders)} total")
+    print(f"📋 Filter criteria: Only posting date (thoi_gian_sua_tbmt/thoi_gian_sua_tbmht) = {today_str}")
+    return filtered_tenders
+
+def fetch_from_new_scraper(data_type: str = "all") -> List[Dict]:
+    """Fetch tender data from the new vietsov scraper instead of old URLs"""
+    try:
+        # Determine which file to load based on data_type
+        if data_type == "today":
+            # For today: get fresh data from all tenders and filter by current date
+            print("📅 VSP Daily: Loading fresh data and filtering by today's date")
+            source_file = "vsp_data/vsp_tenders_all.json"  # Load all data first
+            apply_today_filter = True
+        elif data_type == "keywords":
+            source_file = "vsp_data/vsp_tenders_keywords.json"   # Use vietsov scraper keywords file
+            apply_today_filter = False
+        else:
+            source_file = "data/latest_results.json"  # Contains all data in backend format
+            apply_today_filter = False
+            
+        print(f"📊 Loading data from new scraper: {source_file}")
+        
+        if os.path.exists(source_file):
+            with open(source_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            
+            # Handle different data formats
+            if isinstance(data, dict) and "results" in data:
+                results = data["results"]
+            elif isinstance(data, list):
+                results = data
+                
+                # Convert vietsov scraper format to backend format if needed (for both keywords and today data)
+                if results and "ma_tbmht" in results[0]:
+                    print(f"🔄 Converting vietsov scraper format to backend format for {data_type}")
+                    converted_results = []
+                    for item in results:
+                        converted_item = {
+                            "ma_tbmt": item.get("ma_tbmht", ""),
+                            "noi_dung": item.get("noi_dung", ""),
+                            "ben_moi_thau": "Liên doanh Việt-Nga Vietsovpetro",
+                            "chu_dau_tu": "Vietsovpetro",
+                            "thoi_diem_dong_thau": item.get("thoi_diem_dong_thau", ""),
+                            "thoi_gian_sua_tbmt": item.get("thoi_gian_sua_tbmht", ""),
+                            "source_keyword": f"vsp_{data_type} (vietsov_scraper)",
+                            "source_url": "tender.vietsov.com.vn"
+                        }
+                        converted_results.append(converted_item)
+                    results = converted_results
+            else:
+                print(f"⚠️ Unexpected data format in {source_file}")
+                return []
+                
+            # Apply today filter if needed for VSP daily tab
+            if apply_today_filter and results:
+                results = filter_tenders_by_today(results)
+                print(f"🗓️ Applied today filter: {len(results)} tenders remain after filtering")
+            
+            print(f"✅ Loaded {len(results)} entries from new scraper ({data_type})")
+            return results
+        else:
+            print(f"❌ New scraper data file not found: {source_file}")
+            return []
+            
+    except Exception as e:
+        print(f"❌ Error loading new scraper data: {e}")
+        return []
+
 def fetch_json_ab_style(url: str = None, exclude_sources: List[str] = None) -> List[Dict]:
-    """Fetch tender data using ab3.py/ab33.py JSON extraction method from multiple URLs"""
-    all_results = []
-    exclude_sources = exclude_sources or []
+    """Fetch tender data - NOW USES NEW SCRAPER as primary source"""
+    print("🎯 Using NEW SCRAPER as primary data source (replacing dauthau.asia)")
     
-    # If no specific URL provided, fetch from all configured URLs with current dates
-    if url is None:
-        urls_to_fetch = get_vietsovpetro_urls()  # Get URLs with current end dates
-        # Exclude specified sources
-        urls_to_fetch = {k: v for k, v in urls_to_fetch.items() if k not in exclude_sources}
-        print(f"🗓️ Using dynamic end date: {get_current_date_for_url().replace('%2F', '/')}")
-        if exclude_sources:
-            print(f"🚫 Excluding sources: {exclude_sources}")
+    # Always use new scraper data instead of old URLs
+    if exclude_sources and "vietsovpetro_direct" in exclude_sources:
+        # For filter keywords (excluding VSP direct)
+        return fetch_from_new_scraper("keywords")
     else:
-        # Single URL mode
-        urls_to_fetch = {"single": url}
-    
-    for source_name, source_url in urls_to_fetch.items():
-        try:
-            print(f"JSON scraping from {source_name}: {source_url[:100]}...")
-            results = scrape_to_json_ab_style(source_url)
-            
-            # Add source information to each result
-            for result in results:
-                result["source"] = source_name
-                result["source_url"] = source_name
-            
-            all_results.extend(results)
-            print(f"✅ Found {len(results)} JSON entries from {source_name}")
-            
-        except Exception as e:
-            print(f"❌ Error fetching JSON data from {source_name}: {e}")
-    
-    return all_results
+        # For all other cases, return all data
+        return fetch_from_new_scraper("all")
 
 # Removed fetch_titles_from_single_url - using JSON extraction only
 
@@ -850,70 +757,28 @@ def extract_tender_info(soup: BeautifulSoup) -> List[Dict]:
     return tenders
 
 def search_tenders(keyword: str) -> List[Dict]:
-    """Search for tenders by keyword, including from multiple configured URLs"""
+    """Search for tenders by keyword - NOW USES NEW SCRAPER DATA"""
     try:
-        all_tenders = []
+        print(f"🎯 Searching NEW SCRAPER data for keyword: '{keyword}'")
         
-        # Use specific Vietsovpetro URLs for exact matches
+        # Always use new scraper data instead of accessing URLs
         if keyword.lower() in ["vietsovpetro", "liên doanh việt-nga", "liên doanh việt-nga vietsovpetro"]:
-            # Fetch from all configured Vietsovpetro URLs with current dates
-            current_urls = get_vietsovpetro_urls()
-            for source_name, source_url in current_urls.items():
-                try:
-                    print(f"Searching {source_name} for Vietsovpetro tenders...")
-                    resp = requests.get(source_url, headers=HEADERS, timeout=30)
-                    resp.raise_for_status()
-                    
-                    # Parse HTML
-                    soup = BeautifulSoup(resp.text, "lxml")
-                    
-                    # Extract tender information
-                    tenders = extract_tender_info(soup)
+            # Use all data from new scraper for Vietsovpetro keywords
+            all_tenders = fetch_from_new_scraper("all")
+        else:
+            # Use keyword-filtered data for other searches
+            all_tenders = fetch_from_new_scraper("keywords")
                     
                     # Add source information to each tender
-                    for tender in tenders:
-                        tender["source_keyword"] = f"{keyword} ({source_name})"
-                        tender["source_url"] = source_name
-                    
-                    all_tenders.extend(tenders)
-                    print(f"✅ Found {len(tenders)} tenders from {source_name}")
-                    
-                except requests.RequestException as e:
-                    print(f"❌ Request error from {source_name}: {e}")
-                except Exception as e:
-                    print(f"❌ Error processing {source_name}: {e}")
-        else:
-            # Build search URL with parameters for other keywords
-            params = {
-                "q": keyword,
-                "type_search": "1",
-                "type_info": "1",
-                "type_info3": "1",
-                "searching": "1"
-            }
-            resp = requests.get(BASE_URL, params=params, headers=HEADERS, timeout=30)
-            resp.raise_for_status()
-            
-            # Parse HTML
-            soup = BeautifulSoup(resp.text, "lxml")
-            
-            # Extract tender information
-            tenders = extract_tender_info(soup)
-            
-            # Add source keyword to each tender
-            for tender in tenders:
-                tender["source_keyword"] = keyword
-                tender["source_url"] = "general_search"
-            
-            all_tenders.extend(tenders)
+        for tender in all_tenders:
+            tender["source_keyword"] = f"{keyword} (new_scraper)"
+            tender["source_url"] = "tender.vietsov.com.vn"
         
+        print(f"✅ Found {len(all_tenders)} tenders from new scraper for '{keyword}'")
         return all_tenders
         
-    except requests.RequestException as e:
-        print(f"Request error for keyword '{keyword}': {e}")
-        return []
     except Exception as e:
-        print(f"Error searching for keyword '{keyword}': {e}")
+        print(f"❌ Error searching new scraper data for keyword '{keyword}': {e}")
         return []
 
 def load_results_from_file(filename: str = OUTPUT_JSON) -> List[Dict]:
@@ -921,13 +786,13 @@ def load_results_from_file(filename: str = OUTPUT_JSON) -> List[Dict]:
     return load_results_from_json_file(filename)
 
 def load_results_from_json_file(filename: str = OUTPUT_JSON) -> List[Dict]:
-    """Load results from JSON file in ab3.py/ab33.py format and convert to backend format"""
+    """Load results from JSON file in vietsov scraper format and convert to backend format"""
     try:
         json_data = load_json_tender_data(filename)
         if not json_data:
             return []
         
-        # Convert ab3.py/ab33.py format to backend format
+        # Convert vietsov scraper format to backend format
         tenders = []
         for i, entry in enumerate(json_data, 1):
             # Use real ma_tbmt if available, otherwise generate ID
@@ -954,7 +819,7 @@ def load_results_from_json_file(filename: str = OUTPUT_JSON) -> List[Dict]:
         return []
 
 def convert_json_to_backend_format(json_entries: List[Dict]) -> List[Dict]:
-    """Convert ab3.py/ab33.py JSON format to backend format for comparison"""
+    """Convert vietsov scraper JSON format to backend format for comparison"""
     backend_format = []
     for i, entry in enumerate(json_entries, 1):
         # Use real ma_tbmt if available, otherwise generate ID
@@ -1080,51 +945,67 @@ async def monitor_results():
     
     while monitoring_active:
         try:
-            print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with JSON extraction from multiple URLs...")
+            print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with NEW SCRAPER...")
             
-            # Step 1: Extract fresh JSON data using ab3.py/ab33.py logic (exclude vietsovpetro_direct for separate processing)
-            all_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])  # Fetch JSON data excluding VSP (VSP handled separately in its own tab)
+            # Step 1: Run new scraper to get fresh data
+            import subprocess
+            import sys
             
-            # Save JSON format (main approach)
+            try:
+                print("Auto-running new vietsov scraper...")
+                # Set environment variable to suppress verbose output
+                env = os.environ.copy()
+                env['SCRAPER_MONITORING_MODE'] = 'true'
+                
+                result = subprocess.run(
+                    [sys.executable, "tender_scraper_new.py"],
+                    capture_output=True,
+                    text=True,
+                    encoding='utf-8',  # Force UTF-8 encoding for Vietnamese text
+                    errors='replace',  # Replace problematic characters instead of failing
+                    env=env,  # Pass monitoring mode flag
+                    timeout=30  # Shorter timeout for monitoring
+                )
+                
+                if result.returncode == 0:
+                    print("✅ New scraper executed successfully during monitoring")
+                    # Get fresh data from new scraper
+                    all_json_data = fetch_from_new_scraper("keywords")  # Use keywords for monitoring
+                else:
+                    # Don't print the actual error message to avoid encoding issues
+                    print(f"New scraper failed during monitoring (encoding issue avoided)")
+                    all_json_data = fetch_from_new_scraper("keywords")  # Use cached data
+                    
+            except subprocess.TimeoutExpired:
+                print("⚠️ New scraper timed out during monitoring, using cached data")
+                all_json_data = fetch_from_new_scraper("keywords")
+            except Exception as e:
+                print(f"⚠️ Error running new scraper during monitoring: {e}")
+                all_json_data = fetch_from_new_scraper("keywords")
+            
+            # Save data from new scraper (monitoring approach)
             if all_json_data:
                 success_json = save_json_tender_data(all_json_data, OUTPUT_JSON)
                 if success_json:
-                    print(f"✅ Automatically saved {len(all_json_data)} tender entries to {OUTPUT_JSON}")
-                    # Print first few JSON entries for monitoring
-                    for i, entry in enumerate(all_json_data[:5], 1):
-                        print(f"  {i:02d}. {entry.get('noi_dung', 'N/A')[:100]}{'...' if len(entry.get('noi_dung', '')) > 100 else ''}")
+                    print(f"Automatically saved {len(all_json_data)} tender entries to {OUTPUT_JSON}")
+                    # Skip printing Vietnamese content during monitoring to avoid encoding issues
+                    print(f"  Monitoring: {len(all_json_data)} entries processed successfully")
                 else:
-                    print("❌ Failed to save combined tender data to JSON file")
-                
-                # Also save individual URL results to separate JSON files
-                current_urls = get_vietsovpetro_urls()
-                for source_name, source_url in current_urls.items():
-                    try:
-                        source_json_data = scrape_to_json_ab_style(source_url)
-                        json_output_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
-                        if source_json_data:
-                            save_json_tender_data(source_json_data, json_output_file)
-                            print(f"✅ Saved {len(source_json_data)} JSON entries from {source_name} to {json_output_file}")
-                    except Exception as e:
-                        print(f"❌ Error saving {source_name} JSON results: {e}")
+                    print("Failed to save combined tender data to JSON file")
             else:
-                print("⚠️ No JSON data extracted from any URL this round")
+                print("⚠️ No data from new scraper this monitoring round")
             
             # Step 2: Get structured results - use JSON data if available, fallback to search
             current_results = []
             
-            # First try to use the fresh JSON data we just extracted (no filtering - separate tabs allowed)
+            # Use fresh data from new scraper (already in backend format)
             if all_json_data:
-                current_results = convert_json_to_backend_format(all_json_data)
-                
-                # No deduplication - Filter Keywords and VSP are separate systems that can have overlapping items
+                current_results = all_json_data.copy()  # Already in backend format from fetch_from_new_scraper
                 print(f"✅ Using fresh JSON data with {len(current_results)} entries (all items included, duplicates allowed with VSP)")
             else:
-                # Fallback to structured search results
-                for keyword in monitoring_keywords:
-                    keyword_results = search_tenders(keyword)
-                    current_results.extend(keyword_results[:10])  # Take top 10 per keyword
-                print(f"✅ Using structured search data with {len(current_results)} entries for comparison")
+                # Fallback: try to load cached data
+                current_results = fetch_from_new_scraper("keywords")
+                print(f"✅ Using cached scraper data with {len(current_results)} entries for comparison")
             
             # Clean and validate results
             current_results = clean_and_validate_results(current_results)
@@ -1265,13 +1146,16 @@ def stop_monitoring():
 async def root():
     """Root endpoint"""
     return {
-        "message": "Tender Search API - Enhanced with Multi-URL Support",
-        "version": "2.0.0",
+        "message": "Tender Search API - Enhanced with Multi-URL Support + New Vietsov Scraper",
+        "version": "3.0.0",
+        "primary_source": "tender.vietsov.com.vn (Production Vietsov Scraper)",
         "endpoints": {
             "/search": "Search for tenders by keyword",
-            "/api/latest-results": "Get latest search results (with smart caching)",
-            "/api/file-results": "Get results from txt file (ab.py style)",
-            "/api/json-results": "Get results from JSON file (ab3.py/ab33.py style)",
+            "/api/latest-results": "Get latest search results (NOW USES NEW SCRAPER as primary)",
+            "/api/vietsov-tender": "Get data from NEW vietsov tender scraper (primary source)",
+            "/api/run-vietsov-scraper": "Manually trigger the NEW vietsov tender scraper",
+            "/api/file-results": "Get results from legacy text file format",
+            "/api/json-results": "Get results from JSON file (legacy format)",
             "/api/results-by-source": "Get results organized by source for tab display",
             "/api/source/{source_name}": "Get results from specific source only",
             "/api/config": "Get configuration",
@@ -1280,9 +1164,9 @@ async def root():
             "/api/monitoring/stop": "Stop monitoring", 
             "/api/monitoring/status": "Get monitoring status",
             "/api/monitoring/alerts": "Get change alerts",
-            "/api/extract-json": "Manually extract tender data (ab3.py/ab33.py JSON style)",
-            "/api/date-range": "Get current dynamic date range used in URLs",
-            "/api/generate-urls": "Generate and save current URLs to text file",
+            "/api/extract-json": "Manually trigger NEW scraper (tender.vietsov.com.vn)",
+            "/api/date-range": "Get current scraper information and Vietnam date",
+            "/api/generate-urls": "Get scraper status (no longer generates URLs)",
             "/api/data-sync-status": "Check synchronization status between data sources",
             "/api/force-sync": "Force synchronization of all data sources",
             "/api/filter-keywords-tracking": "Get current filter keywords tracking data",
@@ -1290,19 +1174,21 @@ async def root():
             "/api/filter-keywords-tracking/set-baseline": "Manually set the baseline count"
         },
         "improvements": {
-            "multi_url_support": "Fetch from multiple specialized URLs simultaneously",
-            "persistent_comparison": "Comparison data survives server restarts", 
-            "smart_caching": "API serves fresh data with fallback to cached",
-            "data_sync_monitoring": "Track consistency between file, cache, and live data",
-            "source_tracking": "Track which URL/source each result comes from",
-            "force_refresh": "Option to bypass cache and get live data"
+            "new_scraper": "Uses tender.vietsov.com.vn with advanced text node parsing technique",
+            "dynamic_daily_filtering": "VSP tab automatically shows only today's tenders",
+            "authentic_data": "Real VT-/DV- tender codes from official source", 
+            "vietnamese_datetime": "Proper SA/CH (AM/PM) handling",
+            "keyword_filtering": "Accent-insensitive Vietnamese keyword matching",
+            "no_url_dependency": "No longer dependent on external URL availability"
         },
-        "multi_url_info": {
-            "total_urls": len(get_vietsovpetro_urls()),
-            "sources": list(get_vietsovpetro_urls().keys()),
-            "output_files": OUTPUT_FILES,
-            "current_end_date": get_current_date_for_url().replace('%2F', '/'),
-            "auto_update": True
+        "new_scraper_info": {
+            "primary_source": "tender.vietsov.com.vn",
+            "scraper_file": "tender_scraper_new.py",
+            "method": "text_node_parsing (production vietsov scraper)",
+            "vietnam_timezone": "UTC+7",
+            "auto_daily_updates": True,
+            "data_files": ["vsp_data/vsp_tenders_all.json", "vsp_data/vsp_tenders_today.json", "vsp_data/vsp_tenders_keywords.json"],
+            "scraper_type": "production_vietsov_scraper"
         }
     }
 
@@ -1333,22 +1219,53 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
     all_results = []
     data_source = "unknown"
     
-    # Priority 1: Use fresh monitoring data if available and recent (within last 30 seconds for auto-sync)
+    # Priority 1: Use new vietsov scraper data if available and recent
     if not force_fresh:
-        latest_data = load_json_data(LATEST_RESULTS_FILE)
-        if latest_data.get("results") and latest_data.get("last_updated"):
+        # Check for new scraper data first
+        vietsov_data_file = "data/latest_results.json"
+        if os.path.exists(vietsov_data_file):
             try:
-                last_updated = datetime.fromisoformat(latest_data["last_updated"])
-                time_diff = (datetime.now() - last_updated).total_seconds()
+                with open(vietsov_data_file, "r", encoding="utf-8") as f:
+                    vietsov_data = json.load(f)
                 
-                if time_diff < 30:  # Less than 30 seconds old for seamless auto-sync
-                    all_results = latest_data["results"]
-                    data_source = f"cached_monitoring (auto-sync fresh {int(time_diff)}s ago)"
-                    print(f"📊 Using fresh cached monitoring data for auto-sync ({int(time_diff)}s old)")
-                else:
-                    print(f"⚠️ Cached data stale ({int(time_diff)}s), fetching fresh data for auto-sync")
+                if vietsov_data.get("results") and vietsov_data.get("last_updated"):
+                    last_updated = datetime.fromisoformat(vietsov_data["last_updated"])
+                    time_diff = (datetime.now() - last_updated).total_seconds()
+                    
+                    if time_diff < 300:  # Less than 5 minutes old
+                        # For filter keywords, use vsp_data/vsp_tenders_keywords.json instead
+                        vietsovpetro_keywords = ["vietsovpetro", "liên doanh việt-nga", "liên doanh việt-nga vietsovpetro"]
+                        has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
+                        
+                        if has_vietsovpetro_search:
+                            print("🔍 Using Filter Keywords from vsp_data/vsp_tenders_keywords.json (vietsov_scraper) instead of latest_results")
+                            all_results = fetch_from_new_scraper("keywords")
+                            data_source = f"vsp_keywords_vietsov_file (fresh {int(time_diff)}s ago)"
+                        else:
+                            all_results = vietsov_data["results"]
+                            data_source = f"vietsov_primary_scraper (fresh {int(time_diff)}s ago)"
+                        print(f"🎯 Using NEW vietsov scraper data ({int(time_diff)}s old)")
+                    else:
+                        print(f"⚠️ Vietsov scraper data stale ({int(time_diff)}s), checking fallback")
             except Exception as e:
-                print(f"Error parsing cached data timestamp: {e}")
+                print(f"Error reading vietsov scraper data: {e}")
+        
+        # Fallback: Use cached monitoring data if vietsov scraper unavailable
+        if not all_results:
+            latest_data = load_json_data(LATEST_RESULTS_FILE)
+            if latest_data.get("results") and latest_data.get("last_updated"):
+                try:
+                    last_updated = datetime.fromisoformat(latest_data["last_updated"])
+                    time_diff = (datetime.now() - last_updated).total_seconds()
+                    
+                    if time_diff < 30:  # Less than 30 seconds old for seamless auto-sync
+                        all_results = latest_data["results"]
+                        data_source = f"cached_monitoring_fallback (auto-sync fresh {int(time_diff)}s ago)"
+                        print(f"📊 Using fallback cached monitoring data for auto-sync ({int(time_diff)}s old)")
+                    else:
+                        print(f"⚠️ Cached data stale ({int(time_diff)}s), fetching fresh data for auto-sync")
+                except Exception as e:
+                    print(f"Error parsing cached data timestamp: {e}")
     
     # Priority 2: Fetch fresh data from URL if no recent cached data or forced
     if not all_results or force_fresh:
@@ -1358,17 +1275,15 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
-            # For Filter Keywords: ONLY get combined data (platform + electronics_telecom)
-            # EXCLUDE vietsovpetro_direct (VSP is handled separately in its own tab)
-            combined_json_data = fetch_json_ab_style(exclude_sources=["vietsovpetro_direct"])
+            # For Filter Keywords: Use vsp_data/vsp_tenders_keywords.json from vietsov scraper
+            print("🔍 Loading Filter Keywords from vsp_data/vsp_tenders_keywords.json (vietsov_scraper)")
+            combined_json_data = fetch_from_new_scraper("keywords")
             if combined_json_data:
-                combined_results = convert_json_to_backend_format(combined_json_data)
+                # Data is already converted to backend format in fetch_from_new_scraper
+                all_results.extend(combined_json_data)
                 
-                # No deduplication - Filter Keywords and VSP are separate tabs that can have overlapping items
-                all_results.extend(combined_results)
-                
-                data_source = f"filter_keywords_only (platform + electronics_telecom + ip_phone, no deduplication)"
-                print(f"📊 Filter Keywords: {len(combined_results)} items (all items included, duplicates allowed)")
+                data_source = f"vsp_keywords_vietsov_file ({len(combined_json_data)} records from vsp_data/vsp_tenders_keywords.json)"
+                print(f"📊 Filter Keywords: {len(combined_json_data)} items from vsp_data/vsp_tenders_keywords.json")
             else:
                 # Fallback to search_tenders for specific keywords (still no VSP)
                 for keyword in search_keywords:
@@ -1454,7 +1369,7 @@ async def get_file_results():
 
 @app.get("/api/json-results")
 async def get_json_results():
-    """Get results from the JSON file created using ab3.py/ab33.py logic"""
+    """Get results from the JSON file created using vietsov scraper"""
     json_results = load_results_from_json_file()
     
     # Also get raw JSON data in original format
@@ -1462,12 +1377,12 @@ async def get_json_results():
     
     return {
         "results": json_results,  # Converted to backend format
-        "raw_json": raw_json_data,  # Original ab3.py/ab33.py format
+        "raw_json": raw_json_data,  # Original vietsov scraper format
         "total": len(json_results),
         "raw_total": len(raw_json_data),
         "source": OUTPUT_JSON,
         "load_time": datetime.now().isoformat(),
-        "format_note": "results are converted to backend format, raw_json is original ab3.py/ab33.py format"
+        "format_note": "results are converted to backend format, raw_json is original vietsov scraper format"
     }
 
 @app.get("/api/results-by-source")
@@ -1475,16 +1390,19 @@ async def get_results_by_source():
     """Get results organized by source for tab display in frontend"""
     try:
         sources_data = {}
-        current_urls = get_vietsovpetro_urls()
+        # Removed: current_urls = get_vietsovpetro_urls() - no longer using old URLs
         
-        # Get data from each source separately
-        for source_name, source_url in current_urls.items():
+        # Get data from new scraper sources only
+        new_scraper_sources = {
+            "vietsovpetro_direct": "today",
+            "filter_keywords": "keywords"
+        }
+        
+        for source_name, data_type in new_scraper_sources.items():
             try:
-                # Get JSON data from this specific source
-                json_data = scrape_to_json_ab_style(source_url)
-                
-                # Convert to backend format
-                backend_format = convert_json_to_backend_format(json_data) if json_data else []
+                # Get data from new scraper
+                json_data = fetch_from_new_scraper(data_type)
+                backend_format = json_data.copy() if json_data else []
                 
                 # Load from individual file if available
                 source_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
@@ -1521,9 +1439,6 @@ async def get_results_by_source():
             "sources": sources_data,
             "total_sources": len(sources_data),
             "available_tabs": [
-                {"key": "electronics_telecom", "label": "Electronics & Telecom", "icon": "fas fa-broadcast-tower"},
-                {"key": "platform", "label": "Platform", "icon": "fas fa-shield-alt"},
-                {"key": "ip_phone", "label": "IP Phone & Telecom", "icon": "fas fa-phone"},
                 {"key": "vietsovpetro_direct", "label": "Vietsovpetro Direct", "icon": "fas fa-industry"}
             ],
             "last_updated": datetime.now().isoformat()
@@ -1539,52 +1454,59 @@ async def get_results_by_source():
 
 @app.get("/api/source/{source_name}")
 async def get_source_results(source_name: str):
-    """Get results from a specific source only"""
+    """Get results from a specific source only - NOW USES NEW SCRAPER ONLY"""
     try:
-        current_urls = get_vietsovpetro_urls()
+        # Define valid sources for new scraper system
+        valid_sources = {
+            "vietsovpetro_direct": "VSP Daily (Today's Tenders)",
+            "filter_keywords": "Filter Keywords" 
+        }
         
-        if source_name not in current_urls:
-            raise HTTPException(status_code=404, detail=f"Source '{source_name}' not found")
+        if source_name not in valid_sources:
+            return {
+                "error": f"Source '{source_name}' no longer supported",
+                "valid_sources": list(valid_sources.keys()),
+                "message": "System now uses new scraper from tender.vietsov.com.vn only"
+            }
         
-        source_url = current_urls[source_name]
-        source_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
-        
-        # For vietsovpetro_direct, use file data only - NO cross-contamination with Filter Keywords
+        # For vietsovpetro_direct, use TODAY's data with dynamic date filtering
         if source_name == "vietsovpetro_direct":
-            # Use file data as primary source for vietsovpetro_direct
-            file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
-            file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+            # Use dynamic today filtering - automatically shows only current day's tenders
+            today_data = fetch_from_new_scraper("today")
+            backend_format = today_data.copy() if today_data else []
+            json_data = today_data.copy() if today_data else []
             
-            # Use file data for live_results to ensure all items are displayed
-            backend_format = file_backend_format.copy()
-            json_data = file_data.copy()
+            vietnam_today = get_vietnam_current_date()
+            today_display = vietnam_today.strftime("%d/%m/%Y")
+            print(f"📁 VSP tab using DYNAMIC TODAY's data ({today_display}): {len(today_data)} items")
             
-            print(f"📁 VSP tab using separate data: {len(file_data)} items from {source_file}")
-            # VSP data handled separately - duplicates with Filter Keywords are allowed
-        else:
-            # Get fresh data from this source for other sources
-            json_data = scrape_to_json_ab_style(source_url)
-            backend_format = convert_json_to_backend_format(json_data) if json_data else []
+        elif source_name == "filter_keywords":
+            # Use keyword-filtered data
+            keyword_data = fetch_from_new_scraper("keywords")
+            backend_format = keyword_data.copy() if keyword_data else []
+            json_data = keyword_data.copy() if keyword_data else []
+            print(f"🔍 Filter keywords using data: {len(keyword_data)} items")
         
-        # Also check file data
-        file_data = load_json_tender_data(source_file) if os.path.exists(source_file) else []
-        file_backend_format = convert_json_to_backend_format(file_data) if file_data else []
+        # No file data needed - all from new scraper
+        file_backend_format = backend_format.copy()
+        file_data = json_data.copy()
         
         return {
             "source": source_name,
-            "source_label": source_name.replace('_', ' ').title(),
+            "source_label": valid_sources[source_name],
             "live_results": backend_format,
             "file_results": file_backend_format,
             "live_count": len(backend_format),
             "file_count": len(file_backend_format),
             "raw_json": json_data,
             "file_raw_json": file_data,
-            "source_file": source_file,
+            "source_file": "new_scraper_data",
             "last_checked": datetime.now().isoformat(),
-            "url_info": {
-                "start_date": current_urls[source_name].split("sfrom=")[1].split("&")[0].replace("%2F", "/"),
-                "end_date": current_urls[source_name].split("sto=")[1].split("&")[0].replace("%2F", "/"),
-                "query_terms": source_url.split("?q=")[1].split("&")[0]
+            "scraper_info": {
+                "primary_source": "tender.vietsov.com.vn",
+                "method": "text_node_parsing",
+                "vietnam_date": vietnam_today.strftime("%d/%m/%Y") if source_name == "vietsovpetro_direct" else "N/A",
+                "filter_type": "posting_date_only" if source_name == "vietsovpetro_direct" else "keywords"
             }
         }
         
@@ -1632,40 +1554,35 @@ async def get_user_ip():
 
 @app.get("/api/date-range")
 async def get_current_date_range():
-    """Get current dynamic date range used in URLs"""
-    current_end_date = get_current_date_for_url()
-    current_end_readable = current_end_date.replace('%2F', '/')
+    """Get current scraper information - NO LONGER USES URLs"""
+    vietnam_today = get_vietnam_current_date()
+    today_display = vietnam_today.strftime("%d/%m/%Y")
     
     return {
-        "date_range": {
-            "electronics_telecom": {
-                "start_date": "18/08/2025",  # Fixed start date  
-                "end_date": current_end_readable,  # Dynamic end date
-                "start_encoded": "18%2F08%2F2025",
-                "end_encoded": current_end_date
-            },
-            "platform": {
-                "start_date": "05/09/2025",  # Fixed start date
-                "end_date": current_end_readable,  # Dynamic end date
-                "start_encoded": "05%2F09%2F2025",
-                "end_encoded": current_end_date
-            },
-            "ip_phone": {
-                "start_date": "15/08/2025",  # Fixed start date
-                "end_date": current_end_readable,  # Dynamic end date
-                "start_encoded": "15%2F08%2F2025",
-                "end_encoded": current_end_date
-            },
+        "scraper_info": {
+            "primary_source": "tender.vietsov.com.vn",
+            "scraper_method": "text_node_parsing (production vietsov scraper)",
+            "current_vietnam_date": today_display,
+            "timezone": "UTC+7 (Vietnam)",
+            "auto_daily_filtering": True
+        },
+        "data_sources": {
             "vietsovpetro_direct": {
-                "start_date": current_end_readable,  # Dynamic start date (current date)
-                "end_date": current_end_readable,    # Dynamic end date (current date)
-                "start_encoded": current_end_date, 
-                "end_encoded": current_end_date
+                "description": "Today's tenders only (dynamic filtering)",
+                "filter_criteria": "thoi_gian_sua_tbmht = today",
+                "updates": "Automatic daily"
+            },
+            "filter_keywords": {
+                "description": "Keyword-matched tenders",
+                "source_file": "vsp_data/vsp_tenders_keywords.json",
+                "scraper": "production_vietsov_scraper",
+                "keywords": ["Kình Ngư Trắng Nam", "TNHA", "telecom", "CCTV", "báo cháy"]
             }
         },
-        "auto_update": True,
-        "description": "Electronics/Telecom: from 18/08/2025, Platform: from 05/09/2025, IP Phone: from 15/08/2025, VSP: today only. End dates auto-update to current date.",
-        "current_urls": get_vietsovpetro_urls(),
+        "deprecated": {
+            "old_urls": "dauthau.asia URLs no longer used",
+            "migration": "Completed - now uses tender.vietsov.com.vn scraper"
+        },
         "last_generated": datetime.now().isoformat()
     }
 
@@ -1766,7 +1683,7 @@ async def clear_alerts():
 
 @app.post("/api/extract-json")
 async def extract_json_manual():
-    """Manually trigger ab3.py/ab33.py-style JSON extraction from multiple URLs"""
+    """Manually trigger vietsov scraper to refresh data"""
     try:
         # Extract JSON data from all configured URLs (including vietsovpetro_direct for manual extraction)
         all_json_data = fetch_json_ab_style()  # Fetch JSON data from all sources
@@ -1782,20 +1699,33 @@ async def extract_json_manual():
         # Save combined results to main JSON file
         json_success = save_json_tender_data(all_json_data, OUTPUT_JSON)
         
-        # Also save individual results to separate JSON files
+        # Save individual results from new scraper instead of URLs
         individual_results = {}
-        current_urls = get_vietsovpetro_urls()
-        for source_name, source_url in current_urls.items():
+        new_scraper_sources = {
+            "vietsovpetro_direct": "today",
+            "filter_keywords": "keywords",
+            "all_data": "all"
+        }
+        
+        for source_name, data_type in new_scraper_sources.items():
             try:
-                source_json_data = scrape_to_json_ab_style(source_url)
-                json_output_file = OUTPUT_FILES.get(source_name, f"data/vietsovpetro_tbmt_{source_name}.json")
+                source_json_data = fetch_from_new_scraper(data_type)
+                json_output_file = f"data/new_scraper_{source_name}.json"
                 if source_json_data:
                     individual_success = save_json_tender_data(source_json_data, json_output_file)
                     individual_results[source_name] = {
                         "entries": len(source_json_data),
                         "file": json_output_file,
                         "saved": individual_success,
-                        "sample": source_json_data[:3]
+                        "sample": source_json_data[:3],
+                        "source": "tender.vietsov.com.vn"
+                    }
+                else:
+                    individual_results[source_name] = {
+                        "entries": 0,
+                        "file": json_output_file,
+                        "saved": False,
+                        "message": "No data from new scraper"
                     }
             except Exception as e:
                 individual_results[source_name] = {
@@ -1815,13 +1745,13 @@ async def extract_json_manual():
             "last_updated": datetime.now().isoformat(),
             "source": "manual_json_extraction_multi_url",
             "keywords": monitoring_keywords,
-            "urls": list(get_vietsovpetro_urls().keys())
+            "source": "tender.vietsov.com.vn (new_scraper)"
         }
         cache_success = save_json_data(fresh_data, LATEST_RESULTS_FILE)
         
         return {
             "success": json_success and cache_success,
-            "message": f"Successfully extracted {len(all_json_data)} JSON entries from {len(get_vietsovpetro_urls())} URLs" if json_success and cache_success else "Partial success - check logs",
+            "message": f"Successfully extracted {len(all_json_data)} entries from NEW SCRAPER" if json_success and cache_success else "Partial success - check logs",
             "total_json": len(all_json_data),
             "total_backend_format": len(backend_format_results),
             "json_data": all_json_data[:10],  # Show first 10 JSON entries
@@ -1831,7 +1761,8 @@ async def extract_json_manual():
             "extract_time": datetime.now().isoformat(),
             "json_saved": json_success,
             "cache_updated": cache_success,
-            "urls_processed": len(get_vietsovpetro_urls())
+            "sources_processed": 1,
+            "scraper_used": "tender_scraper_new.py"
         }
     
     except Exception as e:
@@ -1927,32 +1858,19 @@ async def get_data_sync_status():
 
 @app.get("/api/generate-urls")
 async def generate_urls_endpoint():
-    """Generate and save current URLs to text file"""
-    try:
-        # Generate fresh URLs
-        urls = generate_vietsovpetro_urls()
-        
-        # Save to text file
-        filename = GENERATED_URLS_FILE
-        success = save_urls_to_file(urls, filename)
-        
-        return {
-            "success": success,
-            "message": f"URLs generated and saved to {filename}" if success else "Failed to save URLs",
-            "urls": urls,
-            "filename": filename,
-            "current_date": get_current_date_for_url().replace('%2F', '/'),
-            "total_urls": len(urls),
-            "generated_at": datetime.now().isoformat()
-        }
-        
-    except Exception as e:
-        return {
-            "success": False,
-            "error": str(e),
-            "urls": {},
-            "filename": "N/A"
-        }
+    """Deprecated: No longer generates URLs since migration to tender.vietsov.com.vn"""
+    return {
+        "success": False,
+        "message": "URL generation deprecated - system now uses tender.vietsov.com.vn scraper",
+        "deprecated": True,
+        "migration_info": {
+            "old_system": "dauthau.asia URLs",
+            "new_system": "tender.vietsov.com.vn scraper",
+            "replacement_endpoint": "/api/run-vietsov-scraper"
+        },
+        "status": "deprecated",
+        "generated_at": datetime.now().isoformat()
+    }
 
 @app.get("/api/filter-keywords-tracking")
 async def get_filter_keywords_tracking():
@@ -2038,15 +1956,36 @@ async def force_data_sync():
             "errors": []
         }
         
-        # Step 1: Extract fresh JSON data from multiple URLs
+        # Step 1: Run new scraper to get fresh data  
         try:
-            json_data = fetch_json_ab_style()  # Fetch JSON from all URLs for sync
-            # Clean and validate results like in get_latest_results
-            structured_results = convert_json_to_backend_format(json_data) if json_data else []
-            structured_results = clean_and_validate_results(structured_results)
-            results["steps"].append(f"✅ Extracted {len(json_data)} JSON entries and {len(structured_results)} structured results from {len(get_vietsovpetro_urls())} URLs")
+            import subprocess
+            import sys
+            
+            # Run the new scraper
+            print("🔄 Running new vietsov scraper for fresh data...")
+            result = subprocess.run(
+                [sys.executable, "tender_scraper_new.py"],
+                capture_output=True,
+                text=True,
+                encoding='utf-8',  # Force UTF-8 encoding for Vietnamese text
+                errors='replace',  # Replace problematic characters instead of failing
+                timeout=60
+            )
+            
+            if result.returncode == 0:
+                print("✅ New scraper executed successfully for force sync")
+                # Load fresh data from new scraper
+                json_data = fetch_from_new_scraper("all")
+                structured_results = json_data.copy() if json_data else []
+                structured_results = clean_and_validate_results(structured_results)
+                results["steps"].append(f"✅ Extracted {len(json_data)} entries from NEW SCRAPER (tender.vietsov.com.vn)")
+            else:
+                results["errors"].append(f"New scraper failed: {result.stderr}")
+                results["success"] = False
+                return results
+                
         except Exception as e:
-            results["errors"].append(f"Failed to extract from URL: {e}")
+            results["errors"].append(f"Failed to run new scraper: {e}")
             results["success"] = False
             return results
         
@@ -2110,6 +2049,135 @@ async def force_data_sync():
             "steps": [],
             "errors": [str(e)]
         }
+
+@app.get("/api/vietsov-tender")
+async def get_vietsov_tender_data():
+    """Get data from the new vietsov tender scraper (primary data source)"""
+    try:
+        # Load data from new scraper's latest_results.json
+        latest_results_file = "data/latest_results.json"
+        
+        if os.path.exists(latest_results_file):
+            with open(latest_results_file, "r", encoding="utf-8") as f:
+                latest_data = json.load(f)
+            
+            return {
+                "status": "success",
+                "data": latest_data,
+                "source": "tender.vietsov.com.vn",
+                "method": "new_scraper",
+                "last_updated": latest_data.get("last_updated"),
+                "total_records": latest_data.get("total", 0)
+            }
+        else:
+            return {
+                "status": "no_data",
+                "message": "No data available from new scraper yet",
+                "suggestion": "Run tender_scraper_new.py to generate data"
+            }
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading vietsov tender data: {str(e)}")
+
+@app.get("/api/vsp-daily-test")
+async def test_vsp_daily_filtering():
+    """Test endpoint to verify dynamic date filtering for VSP daily tab"""
+    try:
+        vietnam_today = get_vietnam_current_date()
+        today_display = vietnam_today.strftime("%d/%m/%Y")
+        
+        # Load all tenders first to compare
+        all_tenders_file = "vsp_data/vsp_tenders_all.json"
+        all_count = 0
+        sample_all = []
+        
+        if os.path.exists(all_tenders_file):
+            with open(all_tenders_file, "r", encoding="utf-8") as f:
+                all_data = json.load(f)
+                all_count = len(all_data)
+                sample_all = all_data[:2]
+        
+        # Get today's filtered data - run it step by step for debugging
+        print(f"🔍 Debug: Loading data for filtering test...")
+        today_data = fetch_from_new_scraper("today")
+        print(f"🔍 Debug: Loaded {len(today_data)} items from fetch_from_new_scraper")
+        
+        # Show a sample of what we got
+        if today_data:
+            sample_item = today_data[0]
+            posting_field = sample_item.get("thoi_gian_sua_tbmt", sample_item.get("thoi_gian_sua_tbmht", "NOT_FOUND"))
+            print(f"🔍 Debug: Sample posting date field: {posting_field}")
+            print(f"🔍 Debug: Sample fields: {list(sample_item.keys())}")
+        
+        # Analyze the filtering results - now only based on posting date
+        analysis = {
+            "posted_today": 0,
+            "posted_other_days": 0
+        }
+        
+        for tender in today_data:
+            posting_date = tender.get("thoi_gian_sua_tbmt", "")
+            
+            if today_display in posting_date:
+                analysis["posted_today"] += 1
+            else:
+                analysis["posted_other_days"] += 1
+        
+        return {
+            "status": "success",
+            "vietnam_current_date": today_display,
+            "total_all_tenders": all_count,
+            "filtered_count": len(today_data),
+            "filtering_analysis": analysis,
+            "sample_filtered": today_data[:2] if today_data else [],
+            "sample_all_original": sample_all,
+            "filtering_active": True,
+            "description": f"VSP Daily tab filtering test for {today_display}"
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error testing VSP daily filtering: {str(e)}")
+
+@app.post("/api/run-vietsov-scraper")
+async def run_vietsov_scraper():
+    """Manually trigger the new vietsov tender scraper"""
+    try:
+        import subprocess
+        import sys
+        
+        # Run the new scraper
+        result = subprocess.run(
+            [sys.executable, "tender_scraper_new.py"],
+            capture_output=True,
+            text=True,
+            encoding='utf-8',  # Force UTF-8 encoding for Vietnamese text
+            errors='replace',  # Replace problematic characters instead of failing
+            timeout=60  # 60 second timeout
+        )
+        
+        if result.returncode == 0:
+            return {
+                "status": "success",
+                "message": "Vietsov scraper executed successfully",
+                "output": result.stdout,
+                "timestamp": datetime.now().isoformat()
+            }
+        else:
+            return {
+                "status": "error",
+                "message": "Scraper execution failed",
+                "error": result.stderr,
+                "output": result.stdout,
+                "return_code": result.returncode
+            }
+            
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "timeout",
+            "message": "Scraper execution timed out after 60 seconds"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error running scraper: {str(e)}")
 
 def main():
     """Main function to run the server"""
