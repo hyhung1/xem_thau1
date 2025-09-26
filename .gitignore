@@ -52,6 +52,5 @@ env.bak/
 venv.bak/
 
 # JSON data files (if needed)
-*.json
 !package.json
 !package-lock.json
