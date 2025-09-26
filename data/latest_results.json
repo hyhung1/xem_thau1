@@ -7,7 +7,7 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "02/10/2025 9:00:00 SA",
       "thoi_gian_sua_tbmt": "25/09/2025 9:00:00 SA",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     },
     {
       "ma_tbmt": "VT-3089/25-XL-DA-TTH-MAITTT.TM",
@@ -16,7 +16,7 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "26/09/2025 10:00:00 SA",
       "thoi_gian_sua_tbmt": "11/09/2025 10:00:00 SA",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     },
     {
       "ma_tbmt": "VT-3165/25-CNTT-TTH",
@@ -25,7 +25,7 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "26/09/2025 9:30:00 SA",
       "thoi_gian_sua_tbmt": "11/09/2025 12:00:00 SA",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     },
     {
       "ma_tbmt": "VT-3167/25-CNTT-TTH",
@@ -34,7 +34,7 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "26/09/2025 9:30:00 SA",
       "thoi_gian_sua_tbmt": "11/09/2025 12:00:00 SA",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     },
     {
       "ma_tbmt": "DV-1545/25-KB-HC",
@@ -43,7 +43,7 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "26/09/2025 9:00:00 SA",
       "thoi_gian_sua_tbmt": "11/09/2025 8:00:00 SA",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     },
     {
       "ma_tbmt": "VT-3079/25-XL-DA-TTH",
@@ -52,7 +52,7 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "06/10/2025 2:30:00 CH",
       "thoi_gian_sua_tbmt": "29/08/2025 2:00:00 CH",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     },
     {
       "ma_tbmt": "VT-3031-25-XL-DA-TTH-LANLT.TM",
@@ -61,12 +61,12 @@
       "chu_dau_tu": "Vietsovpetro",
       "thoi_diem_dong_thau": "26/09/2025 3:00:00 CH",
       "thoi_gian_sua_tbmt": "29/08/2025 5:30:00 CH",
-      "source_keyword": "vsp_keywords (vietsov_scraper)"
+      "source_keyword": "Kình Ngư Trắng Nam (new_scraper)"
     }
   ],
   "total": 7,
-  "last_updated": "2025-09-26T09:18:02.005898",
-  "source": "live_url_monitoring",
+  "last_updated": "2025-09-26T11:47:19.178817",
+  "source": "api_fresh_fetch",
   "keywords": [
     "Kình Ngư Trắng Nam",
     "KNT",
@@ -77,19 +77,10 @@
     "telecom",
     "điện thoại",
     "CCTV",
-    "Radio",
+    "radio",
     "truyền dẫn",
     "fire",
-    "báo cháy"
-  ],
-  "baseline_info": {
-    "current_count": 7,
-    "yesterday_baseline": 7,
-    "new_items_count": 0,
-    "badge_should_show": false,
-    "badge_number": 0,
-    "tracking_date": "2025-09-26",
-    "last_updated": "2025-09-26T09:17:07.976443",
-    "baseline_was_updated": true
-  }
+    "báo cháy",
+    "microwave"
+  ]
 }

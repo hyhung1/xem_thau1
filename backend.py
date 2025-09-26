@@ -8,6 +8,7 @@ import re
 import os
 import time
 import asyncio
+import random
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 import requests
@@ -93,11 +94,12 @@ monitoring_keywords = [
     "Kình Ngư Trắng Nam", "KNT", "KNTN",      # Specific project names
     "Thiên Nga Hải Âu", "TNHA",              # Specific project names
     "liên lạc", "telecom", "điện thoại",      # Communication technology
-    "CCTV", "Radio", "truyền dẫn",            # Technical equipment
-    "fire", "báo cháy"                        # Safety systems
+    "CCTV", "radio", "truyền dẫn",            # Technical equipment
+    "fire", "báo cháy",                       # Safety systems
+    "microwave"                               # Microwave technology
     # Removed: "Liên doanh Việt-Nga Vietsovpetro" (too broad - matches all company references)
 ]
-MONITORING_INTERVAL = 300  # Check every 300 seconds (5 minutes) for optimized performance
+MONITORING_INTERVAL = 600  # Base interval: 600 seconds (10 minutes) - will be randomized between 8-12 minutes
 
 # Persistent storage files
 COMPARISON_DATA_FILE = "data/comparison_data.json"
@@ -628,6 +630,22 @@ def _sort_results_by_posted_date_desc(results: List[Dict]) -> List[Dict]:
         # Fallback to original order on any unexpected error
         return results
 
+def deduplicate_results(results: List[Dict]) -> List[Dict]:
+    """Remove duplicate results based on ma_tbmt (tender code)"""
+    seen_codes = set()
+    deduplicated_results = []
+    
+    for result in results:
+        ma_tbmt = result.get('ma_tbmt', '').strip()
+        if ma_tbmt and ma_tbmt not in seen_codes:
+            seen_codes.add(ma_tbmt)
+            deduplicated_results.append(result)
+        elif not ma_tbmt:
+            # Keep results without ma_tbmt but they won't be deduplicated
+            deduplicated_results.append(result)
+    
+    return deduplicated_results
+
 def clean_and_validate_results(results: List[Dict]) -> List[Dict]:
     """Clean and validate a list of tender results"""
     cleaned_results = []
@@ -756,6 +774,20 @@ def extract_tender_info(soup: BeautifulSoup) -> List[Dict]:
     
     return tenders
 
+def keyword_matches_in_content(keyword: str, tender: Dict) -> bool:
+    """Check if keyword appears in tender content (case insensitive)"""
+    search_fields = [
+        tender.get('ma_tbmt', ''),
+        tender.get('noi_dung', ''),
+        tender.get('ben_moi_thau', ''),
+        tender.get('chu_dau_tu', '')
+    ]
+    
+    combined_text = ' '.join(search_fields).lower()
+    keyword_lower = keyword.lower()
+    
+    return keyword_lower in combined_text
+
 def search_tenders(keyword: str) -> List[Dict]:
     """Search for tenders by keyword - NOW USES NEW SCRAPER DATA"""
     try:
@@ -768,13 +800,25 @@ def search_tenders(keyword: str) -> List[Dict]:
         else:
             # Use keyword-filtered data for other searches
             all_tenders = fetch_from_new_scraper("keywords")
-                    
-                    # Add source information to each tender
+        
+        # Count actual matches in content
+        actual_matches = 0
+        matched_codes = []
         for tender in all_tenders:
+            if keyword_matches_in_content(keyword, tender):
+                actual_matches += 1
+                matched_codes.append(tender.get('ma_tbmt', 'N/A'))
             tender["source_keyword"] = f"{keyword} (new_scraper)"
             tender["source_url"] = "tender.vietsov.com.vn"
         
-        print(f"✅ Found {len(all_tenders)} tenders from new scraper for '{keyword}'")
+        # Enhanced logging - only show keywords with actual matches
+        if actual_matches > 0:
+            if actual_matches <= 3:
+                print(f"✅ {keyword}: {actual_matches} -> {', '.join(matched_codes)}")
+            else:
+                print(f"✅ {keyword}: {actual_matches} -> {', '.join(matched_codes[:3])} ... +{actual_matches-3} more")
+        # Note: No logging for 0 matches to keep logs clean
+        
         return all_tenders
         
     except Exception as e:
@@ -938,10 +982,10 @@ def _detect_field_changes(new_item: Dict, old_item: Dict) -> Dict:
     return changes
 
 async def monitor_results():
-    """Background task to monitor for changes at a fixed interval"""
+    """Background task to monitor for changes with randomized intervals (9-18 minutes)"""
     global previous_results, change_alerts, last_check_time
     
-    print(f"🔄 Monitoring loop started! Will check every {MONITORING_INTERVAL} seconds")
+    print(f"🔄 Monitoring loop started! Will check every 9-18 minutes (randomized, base: {MONITORING_INTERVAL} seconds)")
     
     while monitoring_active:
         try:
@@ -1093,8 +1137,12 @@ async def monitor_results():
             # Add a small delay after error to prevent rapid error loops
             await asyncio.sleep(5)
         
-        # Wait for the next check
-        await asyncio.sleep(MONITORING_INTERVAL)
+        # Wait for the next check with randomized interval (9-18 minutes)
+        # Random interval: 540-1080 seconds (9-18 minutes)
+        random_interval = random.randint(540, 1080)
+        next_check_time = datetime.now() + timedelta(seconds=random_interval)
+        print(f"⏰ Next check scheduled in {random_interval//60}m {random_interval%60}s at {next_check_time.strftime('%H:%M:%S')}")
+        await asyncio.sleep(random_interval)
 
 async def start_monitoring_async():
     """Start the monitoring background task (async version)"""
@@ -1106,8 +1154,8 @@ async def start_monitoring_async():
     try:
         monitoring_active = True
         monitoring_task = asyncio.create_task(monitor_results())
-        print(f"🚀 Created monitoring task with {MONITORING_INTERVAL}s interval")
-        return {"status": "started", "interval": f"{MONITORING_INTERVAL} seconds"}
+        print(f"🚀 Created monitoring task with randomized 9-18 minute intervals")
+        return {"status": "started", "interval": "9-18 minutes (randomized)"}
     except Exception as e:
         print(f"❌ Failed to start monitoring: {e}")
         monitoring_active = False
@@ -1123,7 +1171,7 @@ def start_monitoring():
     try:
         monitoring_active = True
         monitoring_task = asyncio.create_task(monitor_results())
-        return {"status": "started", "interval": f"{MONITORING_INTERVAL} seconds"}
+        return {"status": "started", "interval": "9-18 minutes (randomized)"}
     except Exception as e:
         print(f"❌ Failed to start monitoring: {e}")
         monitoring_active = False
@@ -1291,23 +1339,47 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
                         # Skip VSP keywords (VSP handled in separate tab)
                         continue
                     keyword_results = search_tenders(keyword)
-                    all_results.extend(keyword_results[:3])
+                    all_results.extend(keyword_results)  # Remove [:3] limit - get all matching results
                 data_source = "filter_keywords_fallback (VSP handled separately)"
             
             # Add other keywords if requested (non-VSP keywords only)
             for keyword in search_keywords:
                 if keyword.lower() not in vietsovpetro_keywords:
                     keyword_results = search_tenders(keyword)
-                    all_results.extend(keyword_results[:3])
+                    all_results.extend(keyword_results)  # Remove [:3] limit - get all matching results
         else:
             # Non-Vietsovpetro keywords
             for keyword in search_keywords:
                 keyword_results = search_tenders(keyword)
-                all_results.extend(keyword_results[:3])
+                all_results.extend(keyword_results)  # Remove [:3] limit - get all matching results
             data_source = "fresh_url_scraping"
         
         # Clean and validate fresh results
         all_results = clean_and_validate_results(all_results)
+        
+        # Deduplicate results by ma_tbmt (tender code) to prevent duplicates from multiple keyword searches
+        original_count = len(all_results)
+        all_results = deduplicate_results(all_results)
+        print(f"🔍 Deduplication: {original_count} → {len(all_results)} unique results after removing duplicates")
+        
+        # Show keyword match summary - only keywords with matches
+        print(f"\n📊 KEYWORD MATCH SUMMARY:")
+        keyword_summary = []
+        total_matches = 0
+        for keyword in search_keywords:
+            actual_matches = 0
+            for result in all_results:
+                if keyword_matches_in_content(keyword, result):
+                    actual_matches += 1
+            if actual_matches > 0:  # Only include keywords with matches
+                keyword_summary.append(f"{keyword}: {actual_matches}")
+                total_matches += actual_matches
+        
+        if keyword_summary:
+            print(f"   {' | '.join(keyword_summary)}")
+            print(f"   Total content matches: {total_matches} (across {len(all_results)} unique tenders)")
+        else:
+            print(f"   No specific keyword matches found in content (showing all {len(all_results)} available results)")
         
         # Save fresh data for future requests
         fresh_data = {
@@ -1534,6 +1606,57 @@ async def get_config():
             "total_alerts": len(change_alerts)
         }
     }
+
+@app.get("/api/keyword-match-summary")
+async def get_keyword_match_summary():
+    """Get keyword match counts for frontend display"""
+    try:
+        # Get latest results from cache or scraper
+        all_results = []
+        
+        # Try to get cached results first
+        if os.path.exists(LATEST_RESULTS_FILE):
+            try:
+                with open(LATEST_RESULTS_FILE, "r", encoding="utf-8") as f:
+                    cached_data = json.load(f)
+                    all_results = cached_data.get("results", [])
+            except Exception as e:
+                print(f"Error loading cached results: {e}")
+        
+        # Fallback to fresh data if no cache
+        if not all_results:
+            all_results = fetch_from_new_scraper("keywords")
+        
+        # Calculate match counts for each keyword
+        keyword_matches = {}
+        for keyword in monitoring_keywords:
+            match_count = 0
+            matched_codes = []
+            
+            for result in all_results:
+                if keyword_matches_in_content(keyword, result):
+                    match_count += 1
+                    matched_codes.append(result.get('ma_tbmt', 'N/A'))
+            
+            if match_count > 0:  # Only include keywords with matches
+                keyword_matches[keyword] = {
+                    "count": match_count,
+                    "matches": matched_codes[:5]  # Limit to first 5 for performance
+                }
+        
+        return {
+            "keyword_matches": keyword_matches,
+            "total_results": len(all_results),
+            "last_updated": datetime.now().isoformat()
+        }
+        
+    except Exception as e:
+        return {
+            "error": str(e),
+            "keyword_matches": {},
+            "total_results": 0,
+            "last_updated": datetime.now().isoformat()
+        }
 
 @app.post("/api/config")
 async def update_config(config_data: dict):

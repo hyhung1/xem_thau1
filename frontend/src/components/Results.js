@@ -139,8 +139,10 @@ const Results = ({ searchKeywords }) => {
       // Load both tabs silently in background
       const silentInitialLoad = async () => {
         try {
+          // Use same keywords as the main search for consistent results
+          const keywordsParam = searchKeywords.join(',');
           const [filterResponse, vspResponse] = await Promise.all([
-            fetch('/api/latest-results'),
+            fetch(`/api/latest-results?keywords=${encodeURIComponent(keywordsParam)}`),
             fetch('/api/source/vietsovpetro_direct')
           ]);
           
@@ -175,7 +177,7 @@ const Results = ({ searchKeywords }) => {
     let lastFilterHash = JSON.stringify(resultsRef.current.map(r => r.ma_tbmt).sort());
     let lastVspHash = JSON.stringify(vspResultsRef.current.map(r => r.ma_tbmt).sort());
 
-    // Silent check every 15 seconds - completely seamless  
+    // Silent check every 2 minutes - efficient monitoring aligned with backend  
     const silentSyncInterval = setInterval(async () => {
       // Skip if user is actively viewing (avoid interrupting UX)
       if (loading || vietsovpetroLoading) return;
@@ -185,8 +187,10 @@ const Results = ({ searchKeywords }) => {
         setSilentSyncing(true);
         
         // Silent fetch - no loading states shown
+        // Use same keywords as the main search to avoid getting ALL monitoring keywords
+        const keywordsParam = searchKeywords.join(',');
         const [filterResponse, vspResponse] = await Promise.all([
-          fetch('/api/latest-results'),
+          fetch(`/api/latest-results?keywords=${encodeURIComponent(keywordsParam)}`),
           fetch('/api/source/vietsovpetro_direct')
         ]);
         
@@ -216,10 +220,14 @@ const Results = ({ searchKeywords }) => {
             hasChanges = true;
           }
           
-          // Silent timestamp update (no visual notification)
+          // Always update timestamp to show when last check occurred
+          setLastUpdated(new Date());
+          
+          // Log changes if any occurred
           if (hasChanges) {
-            setLastUpdated(new Date());
             console.log(`✨ Silent update: Filter(${newFilterResults.length}) VSP(${newVspResults.length})`);
+          } else {
+            console.log(`🔄 Silent check completed: No changes detected`);
           }
         }
       } catch (error) {
@@ -229,7 +237,7 @@ const Results = ({ searchKeywords }) => {
         // Clear subtle indicator quickly
         setTimeout(() => setSilentSyncing(false), 300);
       }
-    }, 15000);
+    }, 120000); // 2 minutes
 
     return () => {
       clearInterval(silentSyncInterval);
