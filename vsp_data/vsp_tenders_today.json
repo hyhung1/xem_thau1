@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "ma_tbmht": "VT-3255/25-XL-TTH-THAONTP.TM",
+    "noi_dung": "GIA HẠN THỜI GIAN ĐÓNG THẦU - (DVN-VT-3255/25-XL-TTH-THAONTP.TM) RONG DOI Structural materials - Dự án: EPCIC Dự án Phát triển mỏ Thiên Nga -Hải Âu Giai đoạn 1 Lô 12/11, ngoài khơi Việt Nam",
+    "thoi_gian_sua_tbmht": "29/09/2025 9:00:00 SA",
+    "thoi_diem_dong_thau": "06/10/2025 9:30:00 SA"
+  },
+  {
+    "ma_tbmht": "VT-3054/25-C",
+    "noi_dung": "Dây điện từ và cáp điện để sửa chữa động cơ điện bơm ngầm Lô 09-1 (VT-3054/25-CĐ)",
+    "thoi_gian_sua_tbmht": "29/09/2025 8:00:00 SA",
+    "thoi_diem_dong_thau": "20/10/2025 9:00:00 SA"
+  },
+  {
+    "ma_tbmht": "VT-3528/25-KB-TTH",
+    "noi_dung": "Mua bổ sung phụ tùng tiêu hao cho bơm khoan giàn TĐ01, CL, TĐ03, Đơn hàng số VT-3528/25-KB-TTH",
+    "thoi_gian_sua_tbmht": "29/09/2025 8:35:00 SA",
+    "thoi_diem_dong_thau": "06/10/2025 9:00:00 SA"
+  },
+  {
+    "ma_tbmht": "VT-3509/25-KT-TTH",
+    "noi_dung": "TBMT gói thầu VT-3509/25-KT-TTH - Phụ tùng cho thiết bị và dụng cụ các xưởng bờ XNKT",
+    "thoi_gian_sua_tbmht": "29/09/2025 8:00:00 SA",
+    "thoi_diem_dong_thau": "09/10/2025 10:00:00 SA"
+  }
+]

@@ -1,158 +1,158 @@
 {
-  "date": "2025-09-26",
-  "number_of_filter_keywords_items": 7,
+  "date": "2025-09-29",
+  "number_of_filter_keywords_items": 3,
   "yesterday_baseline": 7,
   "number_of_displayed_badge_today": 0,
-  "baseline_set_time": "2025-09-26T00:03:43.057071",
-  "last_updated": "2025-09-26T11:48:21.121775",
+  "baseline_set_time": "2025-09-29T09:25:59.920466",
+  "last_updated": "2025-09-29T11:24:36.585125",
   "daily_updates": [
     {
-      "time": "11:35:19",
-      "count": 7,
+      "time": "10:55:57",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:35:25",
-      "count": 7,
+      "time": "10:55:58",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:35:57",
-      "count": 7,
+      "time": "10:58:05",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:36:19",
-      "count": 7,
+      "time": "10:58:05",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:37:19",
-      "count": 7,
+      "time": "10:58:10",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:37:53",
-      "count": 7,
+      "time": "10:58:14",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:38:19",
-      "count": 7,
+      "time": "10:59:58",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:39:19",
-      "count": 7,
+      "time": "11:00:01",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:39:53",
-      "count": 7,
+      "time": "11:01:57",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:40:19",
-      "count": 7,
+      "time": "11:02:06",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:41:19",
-      "count": 7,
+      "time": "11:02:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:41:53",
-      "count": 7,
+      "time": "11:04:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:42:19",
-      "count": 7,
+      "time": "11:06:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:43:19",
-      "count": 7,
+      "time": "11:08:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:43:53",
-      "count": 7,
+      "time": "11:09:01",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:44:19",
-      "count": 7,
+      "time": "11:10:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:45:19",
-      "count": 7,
+      "time": "11:12:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:45:25",
-      "count": 7,
+      "time": "11:14:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:45:54",
-      "count": 7,
+      "time": "11:16:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:46:19",
-      "count": 7,
+      "time": "11:17:37",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:47:19",
-      "count": 7,
+      "time": "11:18:50",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:47:54",
-      "count": 7,
+      "time": "11:20:15",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:48:19",
-      "count": 7,
+      "time": "11:22:07",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     },
     {
-      "time": "11:48:21",
-      "count": 7,
+      "time": "11:24:36",
+      "count": 3,
       "badge_shown": false,
-      "new_items": 0
+      "new_items": -4
     }
   ],
   "reset_info": {
-    "last_reset_date": "2025-09-26",
+    "last_reset_date": "2025-09-29",
     "auto_reset_enabled": true,
     "reset_hour": 6,
     "baseline_explanation": "Baseline is yesterday's final count: 7"
@@ -167,6 +167,12 @@
       "final_count": 7,
       "badge_count": 7,
       "last_updated": "2025-09-25T23:58:41.406099",
+      "daily_updates_count": 24
+    },
+    "2025-09-26": {
+      "final_count": 7,
+      "badge_count": 0,
+      "last_updated": "2025-09-26T13:21:22.719743",
       "daily_updates_count": 24
     }
   }

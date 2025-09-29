@@ -20,6 +20,12 @@ import uvicorn
 import hashlib
 import json
 
+# Helper function for timestamped logging
+def log_with_timestamp(message: str, level: str = "INFO"):
+    """Print a message with timestamp in the format: YYYY-MM-DD HH:MM:SS - backend - LEVEL - message"""
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"{timestamp} - backend - {level} - {message}")
+
 app = FastAPI(title="Tender Search API", version="1.0.0")
 
 # Enable CORS for frontend and browser extension
@@ -35,21 +41,28 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     """Start monitoring automatically when server starts"""
-    print("🚀 Server starting up...")
+    log_with_timestamp("🚀 Server starting up...")
     
     # Load previous comparison data if exists
     global previous_results
     comparison_data = load_json_data(COMPARISON_DATA_FILE)
     if comparison_data.get("previous_results"):
         previous_results = comparison_data["previous_results"]
-        print(f"📥 Loaded {len(previous_results)} previous results for comparison")
+        log_with_timestamp(f"📥 Loaded {len(previous_results)} previous results for comparison")
     else:
-        print("📝 No previous comparison data found, starting fresh")
+        log_with_timestamp("📝 No previous comparison data found, starting fresh")
     
-    print("🔄 Starting automatic monitoring system...")
+    log_with_timestamp("🔄 Starting automatic monitoring system...")
+
+    # Log weekend status and scraping frequency decision at startup
+    if is_weekend():
+        log_with_timestamp(f"🌙 WEEKEND DETECTED: Today is {datetime.now().strftime('%A')} - scraping ONCE per day (24 hours)")
+    else:
+        log_with_timestamp(f"📅 WEEKDAY DETECTED: Today is {datetime.now().strftime('%A')} - scraping every 8-12 minutes (randomized)")
+
     result = await start_monitoring_async()
     if result["status"] == "started":
-        print("✅ Monitoring system started automatically")
+        log_with_timestamp("✅ Monitoring system started automatically")
     else:
         print(f"⚠️ Monitoring system status: {result['status']}")
 
@@ -100,6 +113,20 @@ monitoring_keywords = [
     # Removed: "Liên doanh Việt-Nga Vietsovpetro" (too broad - matches all company references)
 ]
 MONITORING_INTERVAL = 600  # Base interval: 600 seconds (10 minutes) - will be randomized between 8-12 minutes
+
+def is_weekend():
+    """Check if today is Saturday or Sunday"""
+    today = datetime.now()
+    return today.weekday() >= 5  # 5 = Saturday, 6 = Sunday
+
+def get_monitoring_interval():
+    """Get appropriate monitoring interval based on whether it's a weekend"""
+    if is_weekend():
+        # Weekend: Once per day (24 hours = 86400 seconds)
+        return 86400  # 24 hours
+    else:
+        # Weekday: Randomized 8-12 minutes (480-720 seconds)
+        return random.randint(480, 720)
 
 # Persistent storage files
 COMPARISON_DATA_FILE = "data/comparison_data.json"
@@ -407,13 +434,44 @@ def get_vietnam_current_date():
     vietnam_now = datetime.now(vietnam_tz)
     return vietnam_now.date()
 
+def get_vietnam_current_time():
+    """Get current datetime in Vietnam timezone (UTC+7)"""
+    from datetime import timezone, timedelta
+    vietnam_tz = timezone(timedelta(hours=7))
+    return datetime.now(vietnam_tz)
+
+def is_scraping_allowed():
+    """Check if scraping is allowed based on current time (8AM-8PM Vietnam time)"""
+    vietnam_time = get_vietnam_current_time()
+    current_hour = vietnam_time.hour
+    
+    # Allow scraping between 8AM (8) and 8PM (20)
+    is_allowed = 8 <= current_hour < 20
+    
+    if not is_allowed:
+        next_allowed = vietnam_time.replace(hour=8, minute=0, second=0, microsecond=0)
+        if current_hour >= 20:
+            # After 8PM, next allowed time is 8AM tomorrow
+            next_allowed += timedelta(days=1)
+        
+        time_until_allowed = next_allowed - vietnam_time
+        hours_until = int(time_until_allowed.total_seconds() // 3600)
+        minutes_until = int((time_until_allowed.total_seconds() % 3600) // 60)
+        
+        print(f"🕐 Scraping not allowed at {vietnam_time.strftime('%H:%M:%S')} (Vietnam time)")
+        print(f"⏰ Scraping hours: 8AM-8PM | Next allowed in {hours_until}h {minutes_until}m")
+        return False
+    
+    print(f"✅ Scraping allowed at {vietnam_time.strftime('%H:%M:%S')} (Vietnam time)")
+    return True
+
 def filter_tenders_by_today(tenders: List[Dict]) -> List[Dict]:
     """Filter tenders to show only tenders posted today - using thoi_gian_sua_tbmht only"""
     vietnam_today = get_vietnam_current_date()
     today_str = vietnam_today.strftime("%d/%m/%Y")
     
     filtered_tenders = []
-    print(f"📅 Filtering tenders for POSTING DATE today: {today_str} (Vietnam timezone)")
+    log_with_timestamp(f"📅 Filtering tenders for POSTING DATE today: {today_str} (Vietnam timezone)")
     
     for tender in tenders:
         # ONLY check posting date - handle both vietsov scraper and backend field names
@@ -422,10 +480,10 @@ def filter_tenders_by_today(tenders: List[Dict]) -> List[Dict]:
         # Check if posting date contains today's date
         if today_str in posting_date:
             filtered_tenders.append(tender)
-            print(f"✅ Posted today: {tender.get('ma_tbmt', 'N/A')} - {posting_date}")
+            log_with_timestamp(f"✅ Posted today: {tender.get('ma_tbmt', 'N/A')} - {posting_date}")
     
-    print(f"📊 Found {len(filtered_tenders)} tenders POSTED today from {len(tenders)} total")
-    print(f"📋 Filter criteria: Only posting date (thoi_gian_sua_tbmt/thoi_gian_sua_tbmht) = {today_str}")
+    log_with_timestamp(f"📊 Found {len(filtered_tenders)} tenders POSTED today from {len(tenders)} total")
+    log_with_timestamp(f"📋 Filter criteria: Only posting date (thoi_gian_sua_tbmt/thoi_gian_sua_tbmht) = {today_str}")
     return filtered_tenders
 
 def fetch_from_new_scraper(data_type: str = "all") -> List[Dict]:
@@ -434,7 +492,7 @@ def fetch_from_new_scraper(data_type: str = "all") -> List[Dict]:
         # Determine which file to load based on data_type
         if data_type == "today":
             # For today: get fresh data from all tenders and filter by current date
-            print("📅 VSP Daily: Loading fresh data and filtering by today's date")
+            log_with_timestamp("📅 VSP Daily: Loading fresh data and filtering by today's date")
             source_file = "vsp_data/vsp_tenders_all.json"  # Load all data first
             apply_today_filter = True
         elif data_type == "keywords":
@@ -444,7 +502,7 @@ def fetch_from_new_scraper(data_type: str = "all") -> List[Dict]:
             source_file = "data/latest_results.json"  # Contains all data in backend format
             apply_today_filter = False
             
-        print(f"📊 Loading data from new scraper: {source_file}")
+        log_with_timestamp(f"📊 Loading data from new scraper: {source_file}")
         
         if os.path.exists(source_file):
             with open(source_file, "r", encoding="utf-8") as f:
@@ -458,7 +516,7 @@ def fetch_from_new_scraper(data_type: str = "all") -> List[Dict]:
                 
                 # Convert vietsov scraper format to backend format if needed (for both keywords and today data)
                 if results and "ma_tbmht" in results[0]:
-                    print(f"🔄 Converting vietsov scraper format to backend format for {data_type}")
+                    log_with_timestamp(f"🔄 Converting vietsov scraper format to backend format for {data_type}")
                     converted_results = []
                     for item in results:
                         converted_item = {
@@ -480,12 +538,12 @@ def fetch_from_new_scraper(data_type: str = "all") -> List[Dict]:
             # Apply today filter if needed for VSP daily tab
             if apply_today_filter and results:
                 results = filter_tenders_by_today(results)
-                print(f"🗓️ Applied today filter: {len(results)} tenders remain after filtering")
+                log_with_timestamp(f"🗓️ Applied today filter: {len(results)} tenders remain after filtering")
             
-            print(f"✅ Loaded {len(results)} entries from new scraper ({data_type})")
+            log_with_timestamp(f"✅ Loaded {len(results)} entries from new scraper ({data_type})")
             return results
         else:
-            print(f"❌ New scraper data file not found: {source_file}")
+            log_with_timestamp(f"❌ New scraper data file not found: {source_file}")
             return []
             
     except Exception as e:
@@ -985,11 +1043,31 @@ async def monitor_results():
     """Background task to monitor for changes with randomized intervals (9-18 minutes)"""
     global previous_results, change_alerts, last_check_time
     
-    print(f"🔄 Monitoring loop started! Will check every 9-18 minutes (randomized, base: {MONITORING_INTERVAL} seconds)")
+    # Log weekend status and scraping frequency decision
+    if is_weekend():
+        log_with_timestamp(f"🌙 WEEKEND DETECTED: Today is {datetime.now().strftime('%A')} - scraping ONCE per day (24 hours)")
+    else:
+        log_with_timestamp(f"📅 WEEKDAY DETECTED: Today is {datetime.now().strftime('%A')} - scraping every 8-12 minutes (randomized)")
+
+    log_with_timestamp(f"🔄 Monitoring loop started! Will check every 9-18 minutes (randomized, base: {MONITORING_INTERVAL} seconds)")
     
     while monitoring_active:
         try:
-            print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Running automatic content update check with NEW SCRAPER...")
+            log_with_timestamp("🔄 Running automatic content update check with NEW SCRAPER...")
+            
+            # Anti-detection: Check if scraping is allowed based on time (8AM-8PM Vietnam time)
+            if not is_scraping_allowed():
+                log_with_timestamp("⏸️ Skipping scraping due to time restrictions (anti-detection)")
+                # Wait for the next check with appropriate interval
+                random_interval = get_monitoring_interval()
+                if is_weekend():
+                    next_check_time = datetime.now() + timedelta(seconds=random_interval)
+                    log_with_timestamp(f"🌙 Weekend mode: Next monitoring check in {random_interval//3600}h {(random_interval%3600)//60}m at {next_check_time.strftime('%H:%M:%S')}")
+                else:
+                    next_check_time = datetime.now() + timedelta(seconds=random_interval)
+                    log_with_timestamp(f"⏰ Next monitoring check in {random_interval//60}m {random_interval%60}s at {next_check_time.strftime('%H:%M:%S')}")
+                await asyncio.sleep(random_interval)
+                continue  # Skip to next iteration
             
             # Step 1: Run new scraper to get fresh data
             import subprocess
@@ -1012,7 +1090,7 @@ async def monitor_results():
                 )
                 
                 if result.returncode == 0:
-                    print("✅ New scraper executed successfully during monitoring")
+                    log_with_timestamp("✅ New scraper executed successfully during monitoring")
                     # Get fresh data from new scraper
                     all_json_data = fetch_from_new_scraper("keywords")  # Use keywords for monitoring
                 else:
@@ -1045,11 +1123,11 @@ async def monitor_results():
             # Use fresh data from new scraper (already in backend format)
             if all_json_data:
                 current_results = all_json_data.copy()  # Already in backend format from fetch_from_new_scraper
-                print(f"✅ Using fresh JSON data with {len(current_results)} entries (all items included, duplicates allowed with VSP)")
+                log_with_timestamp(f"✅ Using fresh JSON data with {len(current_results)} entries (all items included, duplicates allowed with VSP)")
             else:
                 # Fallback: try to load cached data
                 current_results = fetch_from_new_scraper("keywords")
-                print(f"✅ Using cached scraper data with {len(current_results)} entries for comparison")
+                log_with_timestamp(f"✅ Using cached scraper data with {len(current_results)} entries for comparison")
             
             # Clean and validate results
             current_results = clean_and_validate_results(current_results)
@@ -1137,11 +1215,14 @@ async def monitor_results():
             # Add a small delay after error to prevent rapid error loops
             await asyncio.sleep(5)
         
-        # Wait for the next check with randomized interval (9-18 minutes)
-        # Random interval: 540-1080 seconds (9-18 minutes)
-        random_interval = random.randint(540, 1080)
-        next_check_time = datetime.now() + timedelta(seconds=random_interval)
-        print(f"⏰ Next check scheduled in {random_interval//60}m {random_interval%60}s at {next_check_time.strftime('%H:%M:%S')}")
+        # Wait for the next check with appropriate interval
+        random_interval = get_monitoring_interval()
+        if is_weekend():
+            next_check_time = datetime.now() + timedelta(seconds=random_interval)
+            log_with_timestamp(f"🌙 Weekend mode: Next check scheduled in {random_interval//3600}h {(random_interval%3600)//60}m at {next_check_time.strftime('%H:%M:%S')}")
+        else:
+            next_check_time = datetime.now() + timedelta(seconds=random_interval)
+            log_with_timestamp(f"⏰ Next check scheduled in {random_interval//60}m {random_interval%60}s at {next_check_time.strftime('%H:%M:%S')}")
         await asyncio.sleep(random_interval)
 
 async def start_monitoring_async():
@@ -1154,8 +1235,12 @@ async def start_monitoring_async():
     try:
         monitoring_active = True
         monitoring_task = asyncio.create_task(monitor_results())
-        print(f"🚀 Created monitoring task with randomized 9-18 minute intervals")
-        return {"status": "started", "interval": "9-18 minutes (randomized)"}
+        if is_weekend():
+            print(f"🚀 Created monitoring task with weekend scheduling (once per day)")
+            return {"status": "started", "interval": "once per day (weekend)"}
+        else:
+            print(f"🚀 Created monitoring task with randomized 8-12 minute intervals")
+            return {"status": "started", "interval": "8-12 minutes (randomized)"}
     except Exception as e:
         print(f"❌ Failed to start monitoring: {e}")
         monitoring_active = False
@@ -1171,7 +1256,8 @@ def start_monitoring():
     try:
         monitoring_active = True
         monitoring_task = asyncio.create_task(monitor_results())
-        return {"status": "started", "interval": "9-18 minutes (randomized)"}
+        interval_desc = "once per day (weekend)" if is_weekend() else "8-12 minutes (randomized)"
+        return {"status": "started", "interval": interval_desc}
     except Exception as e:
         print(f"❌ Failed to start monitoring: {e}")
         monitoring_active = False
@@ -1286,7 +1372,7 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
                         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
                         
                         if has_vietsovpetro_search:
-                            print("🔍 Using Filter Keywords from vsp_data/vsp_tenders_keywords.json (vietsov_scraper) instead of latest_results")
+                            log_with_timestamp("🔍 Using Filter Keywords from vsp_data/vsp_tenders_keywords.json (vietsov_scraper) instead of latest_results")
                             all_results = fetch_from_new_scraper("keywords")
                             data_source = f"vsp_keywords_vietsov_file (fresh {int(time_diff)}s ago)"
                         else:
@@ -1319,12 +1405,31 @@ async def get_latest_results(keywords: Optional[str] = Query(None, description="
     if not all_results or force_fresh:
         print("🔄 Fetching fresh data from URL...")
         
+        # Anti-detection: Check if fresh scraping is allowed (8AM-8PM Vietnam time)
+        if force_fresh and not is_scraping_allowed():
+            print("⏸️ Fresh scraping blocked due to time restrictions (8AM-8PM only)")
+            # Return cached data if available, otherwise empty results
+            if all_results:
+                log_with_timestamp("📁 Returning cached data instead")
+            else:
+                print("⚠️ No cached data available, returning empty results")
+                return {
+                    "results": [],
+                    "total": 0,
+                    "search_time": datetime.now().isoformat(),
+                    "keywords": search_keywords,
+                    "data_source": "blocked_by_time_restriction",
+                    "is_fresh": False,
+                    "force_fresh": force_fresh,
+                    "message": "Scraping not allowed outside 8AM-8PM Vietnam time"
+                }
+        
         vietsovpetro_keywords = ["vietsovpetro", "liên doanh việt-nga", "liên doanh việt-nga vietsovpetro"]
         has_vietsovpetro_search = any(k.lower() in vietsovpetro_keywords for k in search_keywords)
         
         if has_vietsovpetro_search:
             # For Filter Keywords: Use vsp_data/vsp_tenders_keywords.json from vietsov scraper
-            print("🔍 Loading Filter Keywords from vsp_data/vsp_tenders_keywords.json (vietsov_scraper)")
+            log_with_timestamp("🔍 Loading Filter Keywords from vsp_data/vsp_tenders_keywords.json (vietsov_scraper)")
             combined_json_data = fetch_from_new_scraper("keywords")
             if combined_json_data:
                 # Data is already converted to backend format in fetch_from_new_scraper
@@ -1550,7 +1655,7 @@ async def get_source_results(source_name: str):
             
             vietnam_today = get_vietnam_current_date()
             today_display = vietnam_today.strftime("%d/%m/%Y")
-            print(f"📁 VSP tab using DYNAMIC TODAY's data ({today_display}): {len(today_data)} items")
+            log_with_timestamp(f"📁 VSP tab using DYNAMIC TODAY's data ({today_display}): {len(today_data)} items")
             
         elif source_name == "filter_keywords":
             # Use keyword-filtered data
@@ -1783,7 +1888,7 @@ async def get_monitoring_status():
         "total_results": len(previous_results),
         "total_alerts": len(change_alerts),
         "recent_alerts": change_alerts[-5:] if change_alerts else [],
-        "next_check": f"in {MONITORING_INTERVAL} seconds" if monitoring_active else "not scheduled"
+        "next_check": f"in {get_monitoring_interval()} seconds" if monitoring_active else "not scheduled"
     }
 
 @app.get("/api/monitoring/alerts")
@@ -2096,7 +2201,7 @@ async def force_data_sync():
             )
             
             if result.returncode == 0:
-                print("✅ New scraper executed successfully for force sync")
+                log_with_timestamp("✅ New scraper executed successfully for force sync")
                 # Load fresh data from new scraper
                 json_data = fetch_from_new_scraper("all")
                 structured_results = json_data.copy() if json_data else []
